@@ -146,6 +146,13 @@
         .wd-theme-bar {
             background: linear-gradient(90deg, var(--wd-accent) 0%, var(--wd-accent-2) 100%);
         }
+        .group:hover .wd-card-hover-title {
+            color: var(--wd-card-accent, var(--wd-accent-text));
+        }
+        .wd-create-card:hover {
+            border-color: var(--wd-accent-border);
+            background-color: var(--wd-accent-soft);
+        }
 
         body {
             background-color: var(--bg-app);
@@ -3253,7 +3260,7 @@
 
                 return `
                     <div onclick="selectProject('${p.id}', false)"
-                        style="${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
+                        style="--wd-card-accent:${projColor};${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
                         class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group">
                         <div>
                             <!-- Top Row: Icon + Badges + Edit/Delete -->
@@ -3286,7 +3293,7 @@
                             </div>
 
                             <!-- Title & Description -->
-                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition line-clamp-1">
+                            <h3 class="font-display font-bold text-base text-slate-900 dark:text-white wd-card-hover-title transition line-clamp-1">
                                 ${escapeHtml(p.planTitle)}
                             </h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 min-h-[32px]">
@@ -3306,7 +3313,7 @@
                                 <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
                                     <span><strong>${total}</strong> ${t('card_tasks_word')}</span>
                                     <span>•</span>
-                                    <span class="text-sky-600 dark:text-sky-400"><strong>${active}</strong> ${t('card_active_word')}</span>
+                                    <span style="color:${projColor}"><strong>${active}</strong> ${t('card_active_word')}</span>
                                     <span>•</span>
                                     <span class="text-emerald-600 dark:text-emerald-400"><strong>${done}</strong> ${t('card_done_word')}</span>
                                 </div>
@@ -3324,11 +3331,11 @@
                                 </span>
                                 <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
                                     ${(!Array.isArray(p.enabledViews) || p.enabledViews.includes('board')) ? `<button onclick="selectProject('${p.id}', false); switchView('board');" title="${t('nav_board')}"
-                                        class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-600 transition">
+                                        class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition">
                                         ${t('mob_kanban')}
                                     </button>` : ''}
                                     ${(!Array.isArray(p.enabledViews) || p.enabledViews.includes('calendar')) ? `<button onclick="selectProject('${p.id}', false); switchView('calendar');" title="${t('nav_schedule')}"
-                                        class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-600 transition">
+                                        class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition">
                                         ${t('mob_schedule')}
                                     </button>` : ''}
                                 </div>
@@ -3341,12 +3348,12 @@
             // Add "+ Create New Workspace" dashed card at the end
             cardsHtml += `
                 <button type="button" onclick="openProjectModal()"
-                    class="min-h-[250px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 bg-white/40 dark:bg-slate-900/20 hover:bg-sky-50/30 dark:hover:bg-sky-950/20 p-6 flex flex-col items-center justify-center text-center gap-3 transition cursor-pointer group">
-                    <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 group-hover:scale-110 flex items-center justify-center text-lg transition">
+                    class="wd-create-card min-h-[250px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/20 p-6 flex flex-col items-center justify-center text-center gap-3 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-2xl wd-theme-soft group-hover:scale-110 flex items-center justify-center text-lg transition">
                         <i class="fa-solid fa-plus"></i>
                     </div>
                     <div>
-                        <p class="font-display font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">${t('card_create_title')}</p>
+                        <p class="font-display font-bold text-sm text-slate-800 dark:text-slate-100 wd-card-hover-title transition">${t('card_create_title')}</p>
                         <p class="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-[220px]">${t('card_create_sub')}</p>
                     </div>
                 </button>
