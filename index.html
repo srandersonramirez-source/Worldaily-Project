@@ -7845,6 +7845,32 @@ ${assistantReply}`;
                                         toRemove.add(ed.to);
                                         addedDesc = true;
                                     }
+                                });
+                            }
+                            mm.nodes = mm.nodes.filter(n => !toRemove.has(n.id));
+                            mm.edges = mm.edges.filter(e => !toRemove.has(e.from) && !toRemove.has(e.to));
+                        }
+                        autoLayoutMindMap(false);
+                        changedData = true;
+                        executedLabels.push(label);
+                        await sleepMs(240);
+
+                    // 14. MIND MAP: ORGANIZE LAYOUT
+                    } else if (act.type === 'organize_mindmap') {
+                        if (currentView !== 'mindmap') {
+                            await moveGeminiGhostCursorTo(document.getElementById('pill-mindmap'), isPt ? '✦ Abrindo Mapa Mental...' : '✦ Opening Mind Map...');
+                            switchView('mindmap');
+                            await sleepMs(300);
+                        }
+                        await moveGeminiGhostCursorTo(document.getElementById('view-mindmap'), `✦ ${label}`);
+                        autoLayoutMindMap(false);
+                        changedData = true;
+                        executedLabels.push(label);
+                        await sleepMs(220);
+
+                    // 15. TEAM FORUM: CREATE, UPDATE, COMMENT, DELETE
+                    } else if ((act.type === 'create_forum_post' || act.type === 'add_forum_post') && (act.title || act.body || act.text)) {
+                        if (currentView !== 'projects') {
                             await moveGeminiGhostCursorTo(document.getElementById('pill-projects'), isPt ? '✦ Abrindo Fórum...' : '✦ Opening Forum...');
                             switchView('projects');
                             await sleepMs(300);
