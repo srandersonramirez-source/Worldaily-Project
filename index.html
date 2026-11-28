@@ -7858,19 +7858,6 @@ ${assistantReply}`;
                     // 14. MIND MAP: ORGANIZE LAYOUT
                     } else if (act.type === 'organize_mindmap') {
                         if (currentView !== 'mindmap') {
-                                });
-                            }
-                            mm.nodes = mm.nodes.filter(n => !toRemove.has(n.id));
-                            mm.edges = mm.edges.filter(e => !toRemove.has(e.from) && !toRemove.has(e.to));
-                        }
-                        autoLayoutMindMap(false);
-                        changedData = true;
-                        executedLabels.push(label);
-                        await sleepMs(240);
-
-                    // 14. MIND MAP: ORGANIZE LAYOUT
-                    } else if (act.type === 'organize_mindmap') {
-                        if (currentView !== 'mindmap') {
                             await moveGeminiGhostCursorTo(document.getElementById('pill-mindmap'), isPt ? '✦ Abrindo Mapa Mental...' : '✦ Opening Mind Map...');
                             switchView('mindmap');
                             await sleepMs(300);
