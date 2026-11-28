@@ -3246,7 +3246,7 @@
                     ? previewTasks.map(taskItem => `
                         <div class="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
                             <span class="truncate font-medium">• ${escapeHtml(taskItem.title)}</span>
-                            <span class="text-[10px] px-1.5 py-0.2 rounded ${taskItem.status === 'In progress' ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'text-slate-400'} shrink-0">${tStatus(taskItem.status)}</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded ${taskItem.status === 'In progress' ? 'wd-theme-soft' : 'text-slate-400'} shrink-0">${tStatus(taskItem.status)}</span>
                         </div>
                     `).join('')
                     : `<div class="text-[11px] text-slate-400 italic py-1">${total > 0 ? t('card_all_done') : t('card_no_tasks')}</div>`;
@@ -3266,7 +3266,7 @@
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             ${catBadge}
-                                            ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">${t('card_active_badge')}</span>` : ''}
+                                            ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold wd-theme-soft">${t('card_active_badge')}</span>` : ''}
                                         </div>
                                     </div>
                                 </div>
@@ -7845,6 +7845,19 @@ ${assistantReply}`;
                                         toRemove.add(ed.to);
                                         addedDesc = true;
                                     }
+                                });
+                            }
+                            mm.nodes = mm.nodes.filter(n => !toRemove.has(n.id));
+                            mm.edges = mm.edges.filter(e => !toRemove.has(e.from) && !toRemove.has(e.to));
+                        }
+                        autoLayoutMindMap(false);
+                        changedData = true;
+                        executedLabels.push(label);
+                        await sleepMs(240);
+
+                    // 14. MIND MAP: ORGANIZE LAYOUT
+                    } else if (act.type === 'organize_mindmap') {
+                        if (currentView !== 'mindmap') {
                                 });
                             }
                             mm.nodes = mm.nodes.filter(n => !toRemove.has(n.id));
