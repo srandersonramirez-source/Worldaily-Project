@@ -69,6 +69,16 @@
             inherits: true;
             initial-value: #E0F2FE;
         }
+        @property --wd-accent-text {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: #0284C7;
+        }
+        @property --wd-accent-border {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: #7DD3FC;
+        }
 
         :root {
             --bg-app: #F8FAFC;
@@ -80,11 +90,15 @@
             --wd-accent: #0284C7;
             --wd-accent-2: #06B6D4;
             --wd-accent-soft: #E0F2FE;
-            --accent: var(--wd-accent);
+            --wd-accent-text: #0284C7;
+            --wd-accent-border: #7DD3FC;
+            --accent: var(--wd-accent-text);
             --accent-soft: var(--wd-accent-soft);
             transition: --wd-accent 0.65s cubic-bezier(0.22, 1, 0.36, 1),
                         --wd-accent-2 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-                        --wd-accent-soft 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+                        --wd-accent-soft 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        --wd-accent-text 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        --wd-accent-border 0.65s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         html.dark {
@@ -94,7 +108,7 @@
             --border-subtle: #1F2937;
             --text-main: #F8FAFC;
             --text-muted: #94A3B8;
-            --accent: var(--wd-accent);
+            --accent: var(--wd-accent-text);
             --accent-soft: var(--wd-accent-soft);
         }
 
@@ -112,11 +126,22 @@
             filter: brightness(1.07);
         }
         .wd-theme-text {
-            color: var(--wd-accent);
+            color: var(--wd-accent-text);
         }
         .wd-theme-soft {
             background-color: var(--wd-accent-soft);
-            color: var(--wd-accent);
+            color: var(--wd-accent-text);
+        }
+        .wd-theme-soft-border {
+            background-color: var(--wd-accent-soft);
+            color: var(--wd-accent-text);
+            border-color: var(--wd-accent-border);
+        }
+        .wd-theme-border {
+            border-color: var(--wd-accent-border);
+        }
+        .wd-theme-bg {
+            background-color: var(--wd-accent);
         }
         .wd-theme-bar {
             background: linear-gradient(90deg, var(--wd-accent) 0%, var(--wd-accent-2) 100%);
@@ -698,10 +723,10 @@
                     <div id="sidebarProjectCardHeader" class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5 transition-opacity">
                         <span id="sidebarProjectCategoryLabel">Live Project</span>
                         <div class="flex items-center gap-1">
-                            <button onclick="openProjectModal(null, workspaceStore.activeProjectId)" title="Edit current workspace" class="w-4 h-4 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 flex items-center justify-center transition cursor-pointer">
+                            <button onclick="openProjectModal(null, workspaceStore.activeProjectId)" title="Edit current workspace" class="w-4 h-4 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer">
                                 <i class="fa-solid fa-pen text-[8px]"></i>
                             </button>
-                            <button onclick="openProjectModal()" title="Create new project or personal plan" class="w-4 h-4 rounded bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center transition cursor-pointer">
+                            <button onclick="openProjectModal()" title="Create new project or personal plan" class="w-4 h-4 rounded wd-theme-soft hover:brightness-95 flex items-center justify-center transition cursor-pointer">
                                 <i class="fa-solid fa-plus text-[9px]"></i>
                             </button>
                         </div>
@@ -709,14 +734,14 @@
 
                     <!-- Switcher Button (Comfortable px-2.5 when expanded, aligned at 24px when collapsed) -->
                     <button id="sidebarProjectSwitchBtn" type="button" onclick="toggleSidebarProjectDropdown()"
-                        class="w-full text-left bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 transition-all cursor-pointer group">
+                        class="w-full text-left bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 transition-all cursor-pointer group">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <i id="sidebarActiveProjectIcon" class="fa-solid fa-briefcase w-4 text-center text-sky-500 text-xs shrink-0"></i>
                             <span id="sidebarProjectTitleDisplay" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 leading-snug truncate transition-opacity">
                                 —
                             </span>
                         </div>
-                        <i id="sidebarProjectChevron" class="fa-solid fa-chevron-down text-[10px] text-slate-400 group-hover:text-sky-500 shrink-0 transition-transform duration-300 ease-out"></i>
+                        <i id="sidebarProjectChevron" class="fa-solid fa-chevron-down text-[10px] wd-theme-text shrink-0 transition-transform duration-300 ease-out"></i>
                     </button>
 
                     <!-- Smooth Expandable Project Switcher Accordion -->
@@ -773,7 +798,7 @@
                 <div class="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 relative">
                     <div id="sidebarTeamHeader" class="flex items-center justify-between px-3">
                         <p data-i18n="nav_team" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Team</p>
-                        <button id="sidebarTeamManageBtn" onclick="openMembersModal()" data-i18n="nav_manage" class="text-[11px] text-sky-600 dark:text-sky-400 hover:underline font-medium transition-opacity">Manage</button>
+                        <button id="sidebarTeamManageBtn" onclick="openMembersModal()" data-i18n="nav_manage" class="text-[11px] wd-theme-text hover:underline font-medium transition-opacity">Manage</button>
                     </div>
                     <button id="sidebarTeamMiniBtn" onclick="openMembersModal()" title="Team" class="nav-item transition-opacity">
                         <i class="fa-solid fa-users w-4 text-center shrink-0"></i>
@@ -1026,11 +1051,11 @@
 
                         <!-- Quick Add Row -->
                         <div class="px-5 py-3 bg-slate-50/60 dark:bg-slate-800/30 border-t border-slate-200/60 dark:border-slate-800 flex items-center gap-3">
-                            <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-sm">+</span>
+                            <span class="w-6 h-6 rounded-lg wd-theme-soft flex items-center justify-center font-bold text-sm">+</span>
                             <input id="quickGridTaskInput" type="text" data-i18n-placeholder="quick_add_desktop" placeholder="Quickly add a new task (press Enter)..."
                                 onkeydown="if(event.key==='Enter') handleQuickGridAddTask(this)"
                                 class="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 font-medium bg-transparent outline-none" />
-                            <button onclick="openTaskModal()" class="w-[178px] text-right text-xs text-sky-600 dark:text-sky-400 hover:underline font-medium whitespace-nowrap">
+                            <button onclick="openTaskModal()" class="w-[178px] text-right text-xs wd-theme-text hover:underline font-medium whitespace-nowrap">
                                 <span data-i18n="open_full_form">Open full form</span> <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i>
                             </button>
                         </div>
@@ -1052,7 +1077,7 @@
                         <div class="px-3.5 sm:px-6 py-2.5 sm:py-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
                             <div class="flex items-center gap-2 sm:gap-3">
                                 <button onclick="goToTodayCalendar()" class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer">
-                                    <i class="fa-regular fa-calendar-check text-sky-500"></i> <span data-i18n="cal_today">Today</span>
+                                    <i class="fa-regular fa-calendar-check wd-theme-text"></i> <span data-i18n="cal_today">Today</span>
                                 </button>
                                 <div class="flex items-center gap-1">
                                     <button onclick="changeCalendarPeriod(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -1093,7 +1118,7 @@
                                 <h3 data-i18n="cal_unscheduled" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100">Unscheduled</h3>
                                 <p data-i18n="cal_unscheduled_hint" class="text-[11px] text-slate-400">Tap to set due date or drag to calendar</p>
                             </div>
-                            <button onclick="openTaskModal()" class="w-7 h-7 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 flex items-center justify-center transition">
+                            <button onclick="openTaskModal()" class="w-7 h-7 rounded-lg wd-theme-soft hover:brightness-95 flex items-center justify-center transition cursor-pointer">
                                 <i class="fa-solid fa-plus text-xs"></i>
                             </button>
                         </div>
@@ -1178,7 +1203,7 @@
                             <div class="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs flex flex-col">
                                 <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                                     <h3 data-i18n="chart_status" class="font-display text-xs font-bold text-slate-800 dark:text-slate-100">Status Breakdown</h3>
-                                    <i class="fa-solid fa-chart-pie text-sky-500 text-xs"></i>
+                                    <i class="fa-solid fa-chart-pie wd-theme-text text-xs"></i>
                                 </div>
                                 <div class="p-5 flex-1 flex flex-col items-center justify-center relative min-h-[220px]">
                                     <div class="w-44 h-44 sm:w-48 sm:h-48 relative flex items-center justify-center">
@@ -1194,7 +1219,7 @@
                             <div class="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs flex flex-col">
                                 <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                                     <h3 data-i18n="chart_priority" class="font-display text-xs font-bold text-slate-800 dark:text-slate-100">Volume by Priority</h3>
-                                    <i class="fa-solid fa-flag text-sky-500 text-xs"></i>
+                                    <i class="fa-solid fa-flag wd-theme-text text-xs"></i>
                                 </div>
                                 <div class="p-5 flex-1 relative min-h-[220px]">
                                     <canvas id="chartPriorityCanvas"></canvas>
@@ -1204,7 +1229,7 @@
                             <div class="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs flex flex-col">
                                 <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                                     <h3 data-i18n="chart_stage" class="font-display text-xs font-bold text-slate-800 dark:text-slate-100">Tasks by Stage</h3>
-                                    <i class="fa-solid fa-layer-group text-sky-500 text-xs"></i>
+                                    <i class="fa-solid fa-layer-group wd-theme-text text-xs"></i>
                                 </div>
                                 <div class="p-5 flex-1 relative min-h-[220px]">
                                     <canvas id="chartBucketCanvas"></canvas>
@@ -1215,7 +1240,7 @@
                         <div class="bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs flex flex-col flex-1 min-h-[240px]">
                             <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                                 <h3 data-i18n="chart_workload" class="font-display text-xs font-bold text-slate-800 dark:text-slate-100">Workload by Member</h3>
-                                <i class="fa-solid fa-users text-sky-500 text-xs"></i>
+                                <i class="fa-solid fa-users wd-theme-text text-xs"></i>
                             </div>
                             <div class="p-5 flex-1 relative min-h-[210px]">
                                 <canvas id="chartMembersCanvas"></canvas>
@@ -1286,16 +1311,16 @@
                             </div>
 
                             <!-- Add Node Actions -->
-                            <button onclick="addMindMapNode(false)" class="w-[116px] justify-center px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer whitespace-nowrap">
+                            <button onclick="addMindMapNode(false)" class="w-[116px] justify-center px-3 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                                 <i class="fa-solid fa-plus text-[10px]"></i>
                                 <span data-i18n="mm_add_node">Add Idea</span>
                             </button>
-                            <button onclick="addMindMapNode(true)" id="mmAddChildBtn" class="w-[122px] justify-center px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                            <button onclick="addMindMapNode(true)" id="mmAddChildBtn" class="w-[122px] justify-center px-3 py-1.5 rounded-xl wd-theme-soft-border border text-[11px] font-semibold flex items-center gap-1.5 hover:brightness-95 transition cursor-pointer whitespace-nowrap">
                                 <i class="fa-solid fa-code-branch text-[10px]"></i>
                                 <span data-i18n="mm_add_child">Add Branch</span>
                             </button>
-                            <button onclick="autoLayoutMindMap(true)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/60 text-slate-700 dark:text-slate-200 hover:text-sky-600 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
-                                <i class="fa-solid fa-sitemap text-sky-500 text-[10px]"></i>
+                            <button onclick="autoLayoutMindMap(true)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                                <i class="fa-solid fa-sitemap wd-theme-text text-[10px]"></i>
                                 <span>Auto-Layout</span>
                             </button>
                         </div>
@@ -1715,14 +1740,14 @@
         <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                 <h3 class="font-display font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
-                    <i class="fa-solid fa-users text-sky-500"></i> <span data-i18n="members_modal_title">Workspace Members</span>
+                    <i class="fa-solid fa-users wd-theme-text"></i> <span data-i18n="members_modal_title">Workspace Members</span>
                 </h3>
                 <button onclick="closeMembersModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-6 space-y-4 text-xs">
                 <div id="membersListContainer" class="space-y-2 max-h-64 overflow-y-auto"></div>
-                <div class="flex items-start gap-2 p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    <i class="fa-solid fa-circle-info text-sky-500 mt-0.5 shrink-0"></i>
+                <div class="flex items-start gap-2 p-3 rounded-xl wd-theme-soft-border border text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <i class="fa-solid fa-circle-info wd-theme-text mt-0.5 shrink-0"></i>
                     <span data-i18n="members_auto_hint">Members appear here automatically when they sign in with an authorized account.</span>
                 </div>
             </div>
@@ -2734,9 +2759,12 @@
         function computeProjectAccentPalette(hex) {
             const clean = (hex && hex.startsWith('#')) ? hex.slice(1) : '0284C7';
             const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
-            let r = (parseInt(full.slice(0, 2), 16) || 2) / 255;
-            let g = (parseInt(full.slice(2, 4), 16) || 132) / 255;
-            let b = (parseInt(full.slice(4, 6), 16) || 199) / 255;
+            const r8 = parseInt(full.slice(0, 2), 16);
+            const g8 = parseInt(full.slice(2, 4), 16);
+            const b8 = parseInt(full.slice(4, 6), 16);
+            const r = (isNaN(r8) ? 2 : r8) / 255;
+            const g = (isNaN(g8) ? 132 : g8) / 255;
+            const b = (isNaN(b8) ? 199 : b8) / 255;
 
             const max = Math.max(r, g, b), min = Math.min(r, g, b);
             let h = 0, s = 0, l = (max + min) / 2;
@@ -2768,23 +2796,41 @@
                     gg = hue2rgb(p, q, hh);
                     bb = hue2rgb(p, q, hh - 1/3);
                 }
-                const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+                const toHex = x => Math.round(Math.max(0, Math.min(255, x * 255))).toString(16).padStart(2, '0');
                 return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`;
             };
+
             const isDark = document.documentElement.classList.contains('dark');
-            const primary = `#${full}`;
-            const secondary = hslToHex((h + 0.055) % 1, Math.min(1, s * 1.05), Math.min(0.62, Math.max(0.42, l + 0.08)));
-            const soft = isDark ? hexToRgba(primary, 0.16) : hexToRgba(primary, 0.11);
-            return { primary, secondary, soft };
+            const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+            // If user picked a light/pastel color (high luminance or lightness), darken it for crisp readability
+            // on white text buttons/banners and white/light card backgrounds.
+            const surfaceL = luminance > 0.50 || l > 0.56 ? Math.min(l, 0.44) : Math.max(0.32, l);
+            const surfaceS = luminance > 0.55 ? Math.min(0.92, Math.max(s, 0.55)) : s;
+            const primary = (luminance > 0.50 || l > 0.56) ? hslToHex(h, surfaceS, surfaceL) : `#${full}`;
+            const secondary = hslToHex((h + 0.055) % 1, Math.min(1, surfaceS * 1.05), Math.min(0.50, Math.max(0.36, surfaceL + 0.07)));
+
+            const textL = isDark
+                ? Math.max(0.60, Math.min(0.76, l))
+                : (luminance > 0.46 || l > 0.52 ? Math.min(l, 0.38) : Math.max(0.28, l));
+            const textAccent = hslToHex(h, Math.min(0.95, Math.max(s, 0.48)), textL);
+
+            const soft = isDark ? hexToRgba(textAccent, 0.16) : hexToRgba(primary, 0.11);
+            const border = isDark ? hexToRgba(textAccent, 0.40) : hexToRgba(primary, 0.32);
+            const chartMuted = isDark ? hexToRgba(textAccent, 0.28) : hexToRgba(primary, 0.26);
+
+            return { primary, secondary, textAccent, soft, border, chartMuted };
         }
 
         function applyActiveProjectTheme() {
             const hex = getProjectColorHex(plannerData);
-            const { primary, secondary, soft } = computeProjectAccentPalette(hex);
+            const { primary, secondary, textAccent, soft, border } = computeProjectAccentPalette(hex);
             const rootStyle = document.documentElement.style;
             rootStyle.setProperty('--wd-accent', primary);
             rootStyle.setProperty('--wd-accent-2', secondary);
+            rootStyle.setProperty('--wd-accent-text', textAccent);
             rootStyle.setProperty('--wd-accent-soft', soft);
+            rootStyle.setProperty('--wd-accent-border', border);
         }
 
         function bindActiveProjectReference() {
@@ -2837,22 +2883,22 @@
             const label = document.getElementById('syncStatusText');
             const iconWrap = document.getElementById('syncStatusIconWrap');
             if (dot && label) {
-                dot.className = `relative inline-flex rounded-full h-1.5 w-1.5 ${isOnline ? 'bg-sky-500' : 'bg-amber-500'}`;
+                dot.className = `relative inline-flex rounded-full h-1.5 w-1.5 ${isOnline ? 'wd-theme-bg' : 'bg-amber-500'}`;
                 if (ping) {
                     ping.className = isOnline
-                        ? 'animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75'
+                        ? 'animate-ping absolute inline-flex h-full w-full rounded-full wd-theme-bg opacity-75'
                         : 'hidden';
                 }
                 if (iconWrap) {
                     iconWrap.className = `w-8 h-8 rounded-xl flex items-center justify-center shrink-0 overflow-hidden transition-colors ${
                         isOnline
-                            ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                            ? 'wd-theme-soft'
                             : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                     }`;
                 }
                 const railDot = document.getElementById('railSyncDot');
                 if (railDot) {
-                    railDot.className = `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#111827] ${isOnline ? 'bg-sky-500' : 'bg-amber-500'}`;
+                    railDot.className = `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-[#111827] ${isOnline ? 'wd-theme-bg' : 'bg-amber-500'}`;
                 }
                 label.textContent = text;
             }
@@ -3264,7 +3310,7 @@
                                     <span>•</span>
                                     <span class="text-emerald-600 dark:text-emerald-400"><strong>${done}</strong> ${t('card_done_word')}</span>
                                 </div>
-                                <span class="font-display font-bold text-sky-600 dark:text-sky-400">${pct}%</span>
+                                <span style="color:${projColor}" class="font-display font-bold">${pct}%</span>
                             </div>
 
                             <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -3680,7 +3726,7 @@
                     </td>
                     <td class="py-2.5 px-3">
                         <div class="relative inline-flex items-center w-full max-w-[185px]">
-                            <i class="fa-regular fa-user text-[11px] ${assignees.length ? 'text-sky-500' : 'text-slate-400'} absolute left-2.5 pointer-events-none"></i>
+                            <i class="fa-regular fa-user text-[11px] ${assignees.length ? 'wd-theme-text' : 'text-slate-400'} absolute left-2.5 pointer-events-none"></i>
                             <select onchange="inlineUpdateTask('${task.id}', 'assignedTo', this.value)" class="appearance-none bg-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 text-xs text-slate-700 dark:text-slate-200 pl-7 pr-6 py-1 rounded-lg outline-none cursor-pointer w-full truncate transition">
                                 <option value="" class="dark:bg-slate-900">${t('unassigned')}</option>
                                 ${plannerData.members.map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
@@ -3797,7 +3843,7 @@
 
                         <div class="flex items-center justify-between gap-2 pt-1 text-[11px] text-slate-500 dark:text-slate-400">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <i class="fa-regular fa-user text-[10px] ${assignees.length ? 'text-sky-500' : 'text-slate-400'}"></i>
+                                <i class="fa-regular fa-user text-[10px] ${assignees.length ? 'wd-theme-text' : 'text-slate-400'}"></i>
                                 <select onchange="inlineUpdateTask('${task.id}', 'assignedTo', this.value)" class="bg-transparent text-slate-700 dark:text-slate-300 font-medium outline-none truncate max-w-[140px]">
                                     <option value="" class="dark:bg-slate-900">${t('unassigned')}</option>
                                     ${plannerData.members.map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
@@ -3949,7 +3995,7 @@
             addColEl.innerHTML = `
                 <div class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500 bg-white/50 dark:bg-slate-900/30 p-3.5 space-y-2.5 transition">
                     <div class="flex items-center gap-2 text-xs font-display font-bold text-slate-600 dark:text-slate-300">
-                        <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                        <span class="w-6 h-6 rounded-lg wd-theme-soft flex items-center justify-center">
                             <i class="fa-solid fa-plus text-[10px]"></i>
                         </span>
                         <span>${t('kanban_add_stage')}</span>
@@ -3959,7 +4005,7 @@
                             onkeydown="if(event.key==='Enter'){event.preventDefault(); addKanbanStage();}"
                             class="flex-1 min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500" />
                         <button type="button" onclick="addKanbanStage()"
-                            class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+                            class="px-3 py-1.5 rounded-xl wd-theme-btn text-white text-xs font-semibold cursor-pointer shrink-0">
                             ${t('add_btn')}
                         </button>
                     </div>
@@ -4076,12 +4122,12 @@
                 ${checklistHtml ? `<div class="pl-6 space-y-1 mb-3">${checklistHtml}</div>` : ''}
                 <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-400" onclick="openTaskModal('${task.id}')">
                     <div class="flex items-center gap-2 flex-wrap">
-                        ${task.checklist?.length ? `<span class="flex items-center gap-1 text-[11px]"><i class="fa-regular fa-square-check text-sky-500"></i> ${task.checklist.filter(c=>c.done).length}/${task.checklist.length}</span>` : ''}
-                        ${task.dueDate ? `<span class="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300"><i class="fa-regular fa-calendar mr-1 text-sky-500"></i>${formatShortDate(task.dueDate)}</span>` : ''}
-                        ${task.goals ? `<span class="text-[10px] text-sky-600 dark:text-sky-400 font-medium truncate max-w-[90px]">🎯 ${escapeHtml(task.goals)}</span>` : ''}
+                        ${task.checklist?.length ? `<span class="flex items-center gap-1 text-[11px]"><i class="fa-regular fa-square-check wd-theme-text"></i> ${task.checklist.filter(c=>c.done).length}/${task.checklist.length}</span>` : ''}
+                        ${task.dueDate ? `<span class="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300"><i class="fa-regular fa-calendar mr-1 wd-theme-text"></i>${formatShortDate(task.dueDate)}</span>` : ''}
+                        ${task.goals ? `<span class="text-[10px] wd-theme-text font-medium truncate max-w-[90px]">🎯 ${escapeHtml(task.goals)}</span>` : ''}
                     </div>
                     <div class="flex items-center gap-1 flex-wrap justify-end shrink-0">
-                        ${assignees.map(m => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md" title="${escapeHtml(m.fullName)}"><i class="fa-regular fa-user text-[10px] text-sky-500"></i>${escapeHtml(m.fullName.split(' ')[0])}</span>`).join('')}
+                        ${assignees.map(m => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md" title="${escapeHtml(m.fullName)}"><i class="fa-regular fa-user text-[10px] wd-theme-text"></i>${escapeHtml(m.fullName.split(' ')[0])}</span>`).join('')}
                     </div>
                 </div>
             `;
@@ -4129,7 +4175,7 @@
                 if (!btn) return;
                 btn.textContent = labels[mode];
                 if (mode === calendarViewMode) {
-                    btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-2xs';
+                    btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white dark:bg-slate-700 wd-theme-text shadow-2xs';
                 } else {
                     btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
                 }
@@ -4343,12 +4389,12 @@
 
                     cell.innerHTML = `
                         <div class="flex items-center justify-between mb-1 shrink-0">
-                            <span class="${isToday ? 'px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold' : 'text-slate-600 dark:text-slate-300 font-semibold'} text-xs">${day}</span>
+                            <span class="${isToday ? 'px-1.5 py-0.5 rounded-md wd-theme-soft font-bold' : 'text-slate-600 dark:text-slate-300 font-semibold'} text-xs">${day}</span>
                             ${(dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length) > 0 ? `<span class="text-[10px] font-medium text-slate-400">${dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length}</span>` : ''}
                         </div>
                         <div class="flex-1 min-h-0 flex flex-col gap-0.5">
                             ${allDayRibbonsHtml}
-                            ${dayTasks.map(t => `<div onclick="openTaskModal('${t.id}')" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800 truncate cursor-pointer hover:bg-sky-100 dark:hover:bg-sky-900 transition">${escapeHtml(t.title)}</div>`).join('')}
+                            ${dayTasks.map(t => `<div onclick="openTaskModal('${t.id}')" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-medium wd-theme-soft-border border truncate cursor-pointer hover:brightness-95 transition">${escapeHtml(t.title)}</div>`).join('')}
                             ${dayGcalTimed.map(ev => `<a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener" title="${escapeHtml(ev.timeRangeLabel)} • ${escapeHtml(ev.title)}" style="${getGcalWorldailyPillStyle(ev.bgColor)}" class="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-medium text-slate-800 dark:text-slate-100 hover:opacity-90 truncate transition"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${escapeHtml(ev.bgColor)}"></span><span class="text-[9.5px] font-bold text-slate-600 dark:text-slate-300 shrink-0">${escapeHtml(ev.timeLabel)}</span><span class="truncate">${escapeHtml(ev.title)}</span></a>`).join('')}
                         </div>
                     `;
@@ -4401,7 +4447,7 @@
                         ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)"
                         ondrop="event.preventDefault(); this.classList.remove('drag-over'); const tid=event.dataTransfer.getData('text/plain'); const tk=plannerData.tasks.find(x=>x.id===tid); if(tk){tk.dueDate='${ds}'; saveDataState('Scheduled!');}">
                         ${ribbonsHtml}
-                        ${colTasks.map(t => `<div onclick="openTaskModal('${t.id}')" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-medium bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800 truncate cursor-pointer hover:bg-sky-100 dark:hover:bg-sky-900 transition">${escapeHtml(t.title)}</div>`).join('')}
+                        ${colTasks.map(t => `<div onclick="openTaskModal('${t.id}')" draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')" class="px-1.5 py-0.5 rounded text-[10.5px] font-medium wd-theme-soft-border border truncate cursor-pointer hover:brightness-95 transition">${escapeHtml(t.title)}</div>`).join('')}
                         ${emptyHint}
                     </div>`;
                 }).join('');
@@ -5554,7 +5600,7 @@
                 if (!btn) return;
                 const wCls = mode === 'connect' ? 'w-[96px]' : 'w-[88px]';
                 btn.className = mode === tool
-                    ? `${wCls} text-center px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-2xs flex items-center justify-center gap-1.5`
+                    ? `${wCls} text-center px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white dark:bg-slate-700 wd-theme-text shadow-2xs flex items-center justify-center gap-1.5`
                     : `${wCls} text-center px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center gap-1.5`;
             });
             const vp = document.getElementById('mindMapViewport');
@@ -5930,6 +5976,7 @@
             const tickColor = isDark ? '#94A3B8' : '#64748B';
             const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(226, 232, 240, 0.7)';
             const doughnutBorder = isDark ? '#111827' : '#FFFFFF';
+            const { primary: chartAccent, chartMuted: chartSoft } = computeProjectAccentPalette(getProjectColorHex(plannerData));
 
             const tasks = getFilteredTasks();
             const ns = tasks.filter(t => t.status === 'Not started').length;
@@ -5943,7 +5990,7 @@
                 type: 'doughnut',
                 data: {
                     labels: [tStatus('Not started'), tStatus('In progress'), tStatus('Completed')],
-                    datasets: [{ data: [ns, ip, cp], backgroundColor: ['#BAE6FD', '#0EA5E9', '#10B981'], borderWidth: 3, borderColor: doughnutBorder }]
+                    datasets: [{ data: [ns, ip, cp], backgroundColor: [chartSoft, chartAccent, '#10B981'], borderWidth: 3, borderColor: doughnutBorder }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, cutout: '74%', plugins: { legend: { display: false } } }
             });
@@ -5956,8 +6003,8 @@
                 data: {
                     labels: priorities.map(p => tPriority(p)),
                     datasets: [
-                        { label: tStatus('Not started'), data: priorities.map(p => tasks.filter(t => t.priority === p && t.status === 'Not started').length), backgroundColor: '#BAE6FD', barThickness: 22, borderRadius: 4 },
-                        { label: tStatus('In progress'), data: priorities.map(p => tasks.filter(t => t.priority === p && t.status === 'In progress').length), backgroundColor: '#0EA5E9', barThickness: 22, borderRadius: 4 },
+                        { label: tStatus('Not started'), data: priorities.map(p => tasks.filter(t => t.priority === p && t.status === 'Not started').length), backgroundColor: chartSoft, barThickness: 22, borderRadius: 4 },
+                        { label: tStatus('In progress'), data: priorities.map(p => tasks.filter(t => t.priority === p && t.status === 'In progress').length), backgroundColor: chartAccent, barThickness: 22, borderRadius: 4 },
                         { label: tStatus('Completed'), data: priorities.map(p => tasks.filter(t => t.priority === p && t.status === 'Completed').length), backgroundColor: '#10B981', barThickness: 22, borderRadius: 4 }
                     ]
                 },
@@ -5972,8 +6019,8 @@
                 data: {
                     labels: bucketLabels,
                     datasets: [
-                        { label: tStatus('Not started'), data: plannerData.buckets.map(b => tasks.filter(t => t.bucketId === b.id && t.status === 'Not started').length), backgroundColor: '#BAE6FD', barThickness: 22, borderRadius: 4 },
-                        { label: tStatus('In progress'), data: plannerData.buckets.map(b => tasks.filter(t => t.bucketId === b.id && t.status === 'In progress').length), backgroundColor: '#0EA5E9', barThickness: 22, borderRadius: 4 },
+                        { label: tStatus('Not started'), data: plannerData.buckets.map(b => tasks.filter(t => t.bucketId === b.id && t.status === 'Not started').length), backgroundColor: chartSoft, barThickness: 22, borderRadius: 4 },
+                        { label: tStatus('In progress'), data: plannerData.buckets.map(b => tasks.filter(t => t.bucketId === b.id && t.status === 'In progress').length), backgroundColor: chartAccent, barThickness: 22, borderRadius: 4 },
                         { label: tStatus('Completed'), data: plannerData.buckets.map(b => tasks.filter(t => t.bucketId === b.id && t.status === 'Completed').length), backgroundColor: '#10B981', barThickness: 22, borderRadius: 4 }
                     ]
                 },
@@ -5988,8 +6035,8 @@
                 data: {
                     labels: memberLabels,
                     datasets: [
-                        { label: tStatus('Not started'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Not started').length), backgroundColor: '#BAE6FD', barThickness: 28, borderRadius: 5 },
-                        { label: tStatus('In progress'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'In progress').length), backgroundColor: '#0EA5E9', barThickness: 28, borderRadius: 5 },
+                        { label: tStatus('Not started'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Not started').length), backgroundColor: chartSoft, barThickness: 28, borderRadius: 5 },
+                        { label: tStatus('In progress'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'In progress').length), backgroundColor: chartAccent, barThickness: 28, borderRadius: 5 },
                         { label: tStatus('Completed'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Completed').length), backgroundColor: '#10B981', barThickness: 28, borderRadius: 5 }
                     ]
                 },
@@ -6473,9 +6520,9 @@
             container.innerHTML = plannerData.members.map(m => {
                 const isCurrent = m.id === activeUserId;
                 return `
-                <div class="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-xl border ${isCurrent ? 'border-sky-300 dark:border-sky-700' : 'border-slate-200 dark:border-slate-700'}">
+                <div class="flex items-center justify-between p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-xl border ${isCurrent ? 'wd-theme-border' : 'border-slate-200 dark:border-slate-700'}">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden">
+                        <div class="w-8 h-8 rounded-xl wd-theme-soft flex items-center justify-center shrink-0 overflow-hidden">
                             ${m.photoURL
                                 ? `<img src="${escapeHtml(m.photoURL)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover rounded-xl" onerror="this.remove();" />`
                                 : `<i class="fa-regular fa-user text-xs"></i>`}
@@ -6483,7 +6530,7 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(m.fullName)}</span>
-                                ${isCurrent ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-semibold shrink-0">${youLabel}</span>` : ''}
+                                ${isCurrent ? `<span class="text-[10px] px-1.5 py-0.5 rounded wd-theme-soft font-semibold shrink-0">${youLabel}</span>` : ''}
                             </div>
                             ${m.email ? `<p class="text-[10px] text-slate-400 dark:text-slate-500 truncate">${escapeHtml(m.email)}</p>` : ''}
                         </div>
@@ -8128,11 +8175,13 @@ ${assistantReply}`;
             feed.innerHTML = visiblePosts.map(post => {
                 const isAuthor = fbCurrentUser && post.authorUid === fbCurrentUser.uid;
                 const comments = Array.isArray(post.comments) ? post.comments : [];
+                const postProj = post.projectId ? (workspaceStore.projects || []).find(pr => pr.id === post.projectId) : null;
+                const postBadgePal = postProj ? computeProjectAccentPalette(getProjectColorHex(postProj)) : null;
                 return `
                     <article class="wd-card p-4 sm:p-5 space-y-3">
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 overflow-hidden">
+                                <div class="w-8 h-8 rounded-xl wd-theme-soft flex items-center justify-center shrink-0 overflow-hidden">
                                     ${post.authorPhoto
                                         ? `<img src="${escapeHtml(post.authorPhoto)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover rounded-xl" onerror="this.remove();" />`
                                         : `<i class="fa-regular fa-user text-xs"></i>`}
@@ -8141,7 +8190,7 @@ ${assistantReply}`;
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(post.authorName)}</span>
                                         <span class="text-[10px] text-slate-400 dark:text-slate-500">${formatForumTimestamp(post.createdAt)}</span>
-                                        ${post.projectName ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 text-[10px] font-semibold">${escapeHtml(post.projectName)}</span>` : ''}
+                                        ${post.projectName ? `<span style="${postBadgePal ? `background-color:${postBadgePal.soft};color:${postBadgePal.textAccent}` : ''}" class="px-2 py-0.5 rounded-md ${postBadgePal ? '' : 'wd-theme-soft'} text-[10px] font-semibold">${escapeHtml(post.projectName)}</span>` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -8185,7 +8234,7 @@ ${assistantReply}`;
                                 <input id="forum-reply-${post.id}" type="text" placeholder="${t('forum_reply_ph')}" onkeydown="if(event.key==='Enter') addForumComment('${post.id}')"
                                     class="flex-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition" />
                                 <button type="button" onclick="addForumComment('${post.id}')"
-                                    class="w-[74px] justify-center px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-600 text-sky-600 dark:text-sky-400 hover:text-white text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer shrink-0">
+                                    class="w-[74px] justify-center px-3 py-1.5 rounded-xl wd-theme-soft hover:brightness-95 text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer shrink-0">
                                     <span>${t('forum_send_btn')}</span>
                                 </button>
                             </div>
