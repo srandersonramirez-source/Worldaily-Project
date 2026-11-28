@@ -1101,8 +1101,8 @@
                                     <i class="fa-solid fa-arrows-rotate text-xs"></i>
                                 </button>
                                 <button id="gcalHeaderBtn" type="button" onclick="openGcalModal()"
-                                    class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-sky-400 hover:bg-sky-50/60 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
-                                    <i class="fa-brands fa-google text-sky-500 text-[11px]"></i>
+                                    class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                                    <i class="fa-brands fa-google wd-theme-text text-[11px]"></i>
                                     <span id="gcalHeaderBtnLabel">Google Agenda</span>
                                 </button>
                             </div>
@@ -1393,13 +1393,13 @@
     <!-- WORLDAILY TASK INSPECTOR MODAL (Modern SaaS Slide-Over / Workspace Card) -->
     <!-- ============================================================================ -->
     <div id="taskModal" onclick="if(event.target === this) closeTaskModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-gradient-to-r from-sky-400 via-sky-500 to-sky-600 pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-2xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="wd-theme-hero pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-2xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
             <div class="bg-white dark:bg-[#111827] w-full flex-1 flex flex-col overflow-hidden">
 
             <!-- Modal Top Bar (Breadcrumb + Quick Actions — seamless into title) -->
             <div class="px-5 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3 shrink-0">
                 <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs">
+                    <span class="w-6 h-6 rounded-lg wd-theme-soft flex items-center justify-center text-xs">
                         <i class="fa-solid fa-layer-group"></i>
                     </span>
                     <span id="modalHeaderBadge" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Task Workspace</span>
@@ -1465,7 +1465,7 @@
                                         <input id="newTagCustomColor" type="color" value="#0284C7" onchange="selectCustomTagColor(this.value)" class="sr-only" />
                                     </label>
                                     <button type="button" onclick="createNewTagFromModal()"
-                                        class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold flex items-center gap-1 shadow-2xs transition cursor-pointer shrink-0">
+                                        class="px-3 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0">
                                         <i class="fa-solid fa-plus text-[9px]"></i>
                                         <span data-i18n="add_tag_btn">Add Tag</span>
                                     </button>
@@ -1493,7 +1493,7 @@
                     <!-- Status Selector Card -->
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                            <i class="fa-solid fa-circle-half-stroke text-sky-500"></i> <span data-i18n="modal_exec_status">Execution Status</span>
+                            <i class="fa-solid fa-circle-half-stroke wd-theme-text"></i> <span data-i18n="modal_exec_status">Execution Status</span>
                         </label>
                         <input type="hidden" id="modalTaskStatus" value="Not started" />
                         <div id="modalStatusPills" class="grid grid-cols-3 gap-1 bg-slate-200/60 dark:bg-slate-900/70 p-1 rounded-xl">
@@ -1504,7 +1504,7 @@
                             </button>
                             <button type="button" onclick="setModalStatus('In progress')" data-status="In progress"
                                 class="modal-status-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                                <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                                <span class="w-1.5 h-1.5 rounded-full wd-theme-bg"></span>
                                 <span data-i18n="pill_active">Active</span>
                             </button>
                             <button type="button" onclick="setModalStatus('Completed')" data-status="Completed"
@@ -1518,7 +1518,7 @@
                     <!-- Priority Selector Card -->
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                            <i class="fa-solid fa-flag text-sky-500"></i> <span data-i18n="modal_priority_level">Priority Level</span>
+                            <i class="fa-solid fa-flag wd-theme-text"></i> <span data-i18n="modal_priority_level">Priority Level</span>
                         </label>
                         <input type="hidden" id="modalTaskPriority" value="Medium" />
                         <div id="modalPriorityPills" class="grid grid-cols-4 gap-1 bg-slate-200/60 dark:bg-slate-900/70 p-1 rounded-xl">
@@ -1550,21 +1550,21 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-                            <i class="fa-solid fa-table-columns text-sky-500"></i> <span data-i18n="col_stage">Stage (Bucket)</span>
+                            <i class="fa-solid fa-table-columns wd-theme-text"></i> <span data-i18n="col_stage">Stage (Bucket)</span>
                         </label>
                         <select id="modalTaskBucket" class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-                            <i class="fa-regular fa-user text-sky-500"></i> <span data-i18n="col_assigned">Assigned To</span>
+                            <i class="fa-regular fa-user wd-theme-text"></i> <span data-i18n="col_assigned">Assigned To</span>
                         </label>
                         <select id="modalTaskAssignee" class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
-                            <i class="fa-solid fa-bullseye text-sky-500"></i> <span data-i18n="modal_goal">Goal / Milestone</span>
+                            <i class="fa-solid fa-bullseye wd-theme-text"></i> <span data-i18n="modal_goal">Goal / Milestone</span>
                         </label>
                         <input id="modalTaskGoal" type="text" data-i18n-placeholder="modal_goal_ph" placeholder="e.g. Q4 Launch"
                             class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500" />
@@ -1574,7 +1574,7 @@
                 <!-- Timeline Dates Strip -->
                 <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                     <div class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2.5">
-                        <i class="fa-regular fa-calendar text-sky-500"></i> <span data-i18n="modal_dates_title">Schedule &amp; Deadlines</span>
+                        <i class="fa-regular fa-calendar wd-theme-text"></i> <span data-i18n="modal_dates_title">Schedule &amp; Deadlines</span>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div class="flex items-center justify-between sm:block bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-3 py-1.5">
@@ -1585,8 +1585,8 @@
                             <span data-i18n="modal_finish_date" class="text-[10px] font-semibold text-slate-400 block">Finish Date</span>
                             <input id="modalTaskFinish" type="date" class="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 outline-none w-auto sm:w-full mt-0.5" />
                         </div>
-                        <div class="flex items-center justify-between sm:block bg-white dark:bg-slate-900 border border-sky-200/80 dark:border-sky-900/60 rounded-xl px-3 py-1.5">
-                            <span data-i18n="col_due" class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 block">Due Date</span>
+                        <div class="flex items-center justify-between sm:block bg-white dark:bg-slate-900 border wd-theme-border rounded-xl px-3 py-1.5">
+                            <span data-i18n="col_due" class="text-[10px] font-semibold wd-theme-text block">Due Date</span>
                             <input id="modalTaskDue" type="date" class="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 outline-none w-auto sm:w-full mt-0.5" />
                         </div>
                     </div>
@@ -1596,13 +1596,13 @@
                 <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <i class="fa-solid fa-list-check text-sky-500"></i> <span data-i18n="modal_checklist">Subtasks Checklist</span>
+                            <i class="fa-solid fa-list-check wd-theme-text"></i> <span data-i18n="modal_checklist">Subtasks Checklist</span>
                         </label>
-                        <span id="modalChecklistSummary" class="text-[11px] px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold">0 / 0 completed</span>
+                        <span id="modalChecklistSummary" class="text-[11px] px-2 py-0.5 rounded-md wd-theme-soft font-semibold">0 / 0 completed</span>
                     </div>
 
                     <div class="w-full h-1.5 bg-slate-200/80 dark:bg-slate-700/70 rounded-full overflow-hidden">
-                        <div id="modalChecklistProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        <div id="modalChecklistProgressBar" class="h-full wd-theme-bar rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
 
                     <div id="modalChecklistItems" class="space-y-1.5"></div>
@@ -1615,7 +1615,7 @@
                                 class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition" />
                         </div>
                         <button type="button" onclick="addChecklistItemInModal()" data-i18n="add_btn"
-                            class="px-3.5 py-2 bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 font-semibold rounded-xl transition cursor-pointer shrink-0">
+                            class="px-3.5 py-2 wd-theme-soft hover:brightness-95 font-semibold rounded-xl transition cursor-pointer shrink-0">
                             Add
                         </button>
                     </div>
@@ -1624,7 +1624,7 @@
                 <!-- Notes & Context Card -->
                 <div class="p-4 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 space-y-2">
                     <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <i class="fa-regular fa-note-sticky text-sky-500"></i> <span data-i18n="modal_notes">Notes &amp; Context</span>
+                        <i class="fa-regular fa-note-sticky wd-theme-text"></i> <span data-i18n="modal_notes">Notes &amp; Context</span>
                     </label>
                     <textarea id="modalTaskNotes" rows="3" data-i18n-placeholder="modal_notes_ph" placeholder="Add context, links, acceptance criteria or observations..."
                         class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
@@ -1634,7 +1634,7 @@
             <!-- Modal Footer -->
             <div class="px-5 sm:px-6 py-3.5 bg-slate-50/80 dark:bg-slate-900/70 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
                 <span class="text-[11px] text-slate-400 hidden sm:inline-flex items-center gap-1.5">
-                    <i class="fa-regular fa-circle-check text-sky-500"></i> <span data-i18n="modal_auto_sync">Changes sync automatically on save</span>
+                    <i class="fa-regular fa-circle-check wd-theme-text"></i> <span data-i18n="modal_auto_sync">Changes sync automatically on save</span>
                 </span>
                 <div class="flex items-center gap-2 ml-auto">
                     <button type="button" onclick="closeTaskModal()" data-i18n="cancel_btn"
@@ -1642,7 +1642,7 @@
                         Cancel
                     </button>
                     <button type="button" onclick="saveTaskFromModal()"
-                        class="w-[132px] justify-center px-5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-400 hover:to-sky-500 text-white text-xs font-semibold shadow-sm shadow-sky-500/25 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                        class="w-[132px] justify-center px-5 py-2 rounded-xl wd-theme-btn text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                         <i class="fa-solid fa-check text-[11px]"></i>
                         <span data-i18n="save_task_btn">Save Task</span>
                     </button>
@@ -1656,11 +1656,11 @@
     <!-- PROJECT / PERSONAL PLAN MODAL (Create or Edit Workspace) -->
     <!-- ============================================================================ -->
     <div id="projectModal" onclick="if(event.target === this) closeProjectModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-gradient-to-r from-sky-400 via-sky-500 to-sky-600 pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+        <div class="wd-theme-hero pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
             <div class="bg-white dark:bg-[#111827] w-full flex-1 flex flex-col overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <h3 id="projectModalHeading" class="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                    <i class="fa-solid fa-layer-group text-sky-500"></i>
+                    <i class="fa-solid fa-layer-group wd-theme-text"></i>
                     <span>Create New Workspace</span>
                 </h3>
                 <button type="button" onclick="closeProjectModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
@@ -1724,7 +1724,7 @@
 
             <div class="px-6 py-3.5 bg-slate-50/80 dark:bg-slate-900/70 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end gap-2">
                 <button type="button" onclick="closeProjectModal()" data-i18n="cancel_btn" class="w-[96px] text-center px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap">Cancel</button>
-                <button type="button" onclick="saveProjectFromModal()" class="w-[144px] justify-center px-5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-400 hover:to-sky-500 text-white text-xs font-semibold shadow-sm shadow-sky-500/25 flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                <button type="button" onclick="saveProjectFromModal()" class="w-[144px] justify-center px-5 py-2 rounded-xl wd-theme-btn text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                     <i class="fa-solid fa-check text-[11px]"></i>
                     <span data-i18n="save_workspace_btn">Save Workspace</span>
                 </button>
@@ -1760,9 +1760,9 @@
     <div id="authModal" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-2xl w-full max-w-md border border-slate-200/90 dark:border-slate-800 overflow-hidden">
             <!-- Header -->
-            <div class="px-6 py-4 bg-gradient-to-r from-sky-50/80 via-white to-white dark:from-sky-950/30 dark:via-[#111827] dark:to-[#111827] border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+            <div class="px-6 py-4 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center shadow-sm shadow-sky-500/25 shrink-0">
+                    <div class="w-9 h-9 rounded-xl wd-theme-btn text-white flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-cloud text-sm"></i>
                     </div>
                     <div>
@@ -1829,20 +1829,20 @@
                                 <p id="authUserDisplayName" class="font-display font-bold text-[13px] text-slate-900 dark:text-white truncate">User</p>
                                 <p id="authUserEmail" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">user@example.com</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[10px] font-semibold shrink-0">
-                                <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full wd-theme-soft text-[10px] font-semibold shrink-0">
+                                <span class="w-1.5 h-1.5 rounded-full wd-theme-bg"></span>
                                 <span data-i18n="auth_connected">Connected</span>
                             </span>
                         </div>
                         <div class="pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                            <i class="fa-solid fa-bolt text-sky-500 text-[10px]"></i>
+                            <i class="fa-solid fa-bolt wd-theme-text text-[10px]"></i>
                             <span data-i18n="auth_live_info">Changes are automatically synced in real time.</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" onclick="syncAllToFirestore(true)"
-                            class="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white font-semibold shadow-sm shadow-sky-500/20 transition cursor-pointer flex items-center justify-center gap-2">
+                            class="py-2.5 px-4 rounded-xl wd-theme-btn text-white font-semibold cursor-pointer flex items-center justify-center gap-2">
                             <i class="fa-solid fa-rotate text-[11px]"></i>
                             <span data-i18n="auth_sync_now">Sync Now</span>
                         </button>
@@ -3412,14 +3412,14 @@
                     <button type="button" onclick="toggleProjectModalView('${v.id}')"
                         class="px-2.5 py-2 rounded-xl border text-left text-[11px] font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
                             isOn
-                                ? 'bg-sky-500/10 border-sky-400/70 text-sky-700 dark:text-sky-300'
+                                ? 'wd-theme-soft-border'
                                 : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-400 dark:text-slate-500 hover:border-slate-300'
                         }">
                         <span class="flex items-center gap-2 min-w-0">
-                            <i class="${v.icon} text-xs shrink-0 ${isOn ? 'text-sky-500' : 'text-slate-400'}"></i>
+                            <i class="${v.icon} text-xs shrink-0 ${isOn ? 'wd-theme-text' : 'text-slate-400'}"></i>
                             <span class="truncate">${escapeHtml(t(v.i18nKey))}</span>
                         </span>
-                        <i class="fa-solid ${isOn ? 'fa-circle-check text-sky-500' : 'fa-circle text-slate-200 dark:text-slate-700'} text-xs shrink-0"></i>
+                        <i class="fa-solid ${isOn ? 'fa-circle-check wd-theme-text' : 'fa-circle text-slate-200 dark:text-slate-700'} text-xs shrink-0"></i>
                     </button>
                 `;
             }).join('');
@@ -3543,7 +3543,7 @@
             if (projectId) {
                 const proj = workspaceStore.projects.find(p => p.id === projectId);
                 if (!proj) return;
-                if (heading) heading.innerHTML = `<i class="fa-solid fa-pen-to-square text-sky-500"></i><span>${currentLang === 'pt' ? 'Editar Projeto / Plano' : 'Edit Workspace'}</span>`;
+                if (heading) heading.innerHTML = `<i class="fa-solid fa-pen-to-square wd-theme-text"></i><span>${currentLang === 'pt' ? 'Editar Projeto / Plano' : 'Edit Workspace'}</span>`;
                 document.getElementById('projectModalTitle').value = proj.planTitle || '';
                 document.getElementById('projectModalDesc').value = proj.description || '';
                 projectModalSelectedViews = [...getProjectEnabledViews(proj)];
@@ -3554,7 +3554,7 @@
                 renderProjectModalViewsSelector();
             } else {
                 const cat = presetCategory || 'Project';
-                if (heading) heading.innerHTML = `<i class="fa-solid fa-layer-group text-sky-500"></i><span>${currentLang === 'pt' ? 'Criar Novo Projeto / Plano' : 'Create New Workspace'}</span>`;
+                if (heading) heading.innerHTML = `<i class="fa-solid fa-layer-group wd-theme-text"></i><span>${currentLang === 'pt' ? 'Criar Novo Projeto / Plano' : 'Create New Workspace'}</span>`;
                 document.getElementById('projectModalTitle').value = '';
                 document.getElementById('projectModalDesc').value = '';
                 setProjectModalCategory(cat, true);
@@ -7845,32 +7845,6 @@ ${assistantReply}`;
                                         toRemove.add(ed.to);
                                         addedDesc = true;
                                     }
-                                });
-                            }
-                            mm.nodes = mm.nodes.filter(n => !toRemove.has(n.id));
-                            mm.edges = mm.edges.filter(e => !toRemove.has(e.from) && !toRemove.has(e.to));
-                        }
-                        autoLayoutMindMap(false);
-                        changedData = true;
-                        executedLabels.push(label);
-                        await sleepMs(240);
-
-                    // 14. MIND MAP: ORGANIZE LAYOUT
-                    } else if (act.type === 'organize_mindmap') {
-                        if (currentView !== 'mindmap') {
-                            await moveGeminiGhostCursorTo(document.getElementById('pill-mindmap'), isPt ? '✦ Abrindo Mapa Mental...' : '✦ Opening Mind Map...');
-                            switchView('mindmap');
-                            await sleepMs(300);
-                        }
-                        await moveGeminiGhostCursorTo(document.getElementById('view-mindmap'), `✦ ${label}`);
-                        autoLayoutMindMap(false);
-                        changedData = true;
-                        executedLabels.push(label);
-                        await sleepMs(220);
-
-                    // 15. TEAM FORUM: CREATE, UPDATE, COMMENT, DELETE
-                    } else if ((act.type === 'create_forum_post' || act.type === 'add_forum_post') && (act.title || act.body || act.text)) {
-                        if (currentView !== 'projects') {
                             await moveGeminiGhostCursorTo(document.getElementById('pill-projects'), isPt ? '✦ Abrindo Fórum...' : '✦ Opening Forum...');
                             switchView('projects');
                             await sleepMs(300);
