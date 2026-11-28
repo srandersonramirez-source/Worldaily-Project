@@ -54,6 +54,22 @@
     </script>
 
     <style>
+        @property --wd-accent {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: #0284C7;
+        }
+        @property --wd-accent-2 {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: #06B6D4;
+        }
+        @property --wd-accent-soft {
+            syntax: '<color>';
+            inherits: true;
+            initial-value: #E0F2FE;
+        }
+
         :root {
             --bg-app: #F8FAFC;
             --bg-surface: #FFFFFF;
@@ -61,8 +77,14 @@
             --border-subtle: #E2E8F0;
             --text-main: #0F172A;
             --text-muted: #64748B;
-            --accent: #0284C7;
-            --accent-soft: #E0F2FE;
+            --wd-accent: #0284C7;
+            --wd-accent-2: #06B6D4;
+            --wd-accent-soft: #E0F2FE;
+            --accent: var(--wd-accent);
+            --accent-soft: var(--wd-accent-soft);
+            transition: --wd-accent 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        --wd-accent-2 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                        --wd-accent-soft 0.65s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         html.dark {
@@ -72,8 +94,32 @@
             --border-subtle: #1F2937;
             --text-main: #F8FAFC;
             --text-muted: #94A3B8;
-            --accent: #38BDF8;
-            --accent-soft: rgba(56, 189, 248, 0.14);
+            --accent: var(--wd-accent);
+            --accent-soft: var(--wd-accent-soft);
+        }
+
+        .wd-theme-hero {
+            background: linear-gradient(135deg, var(--wd-accent) 0%, var(--wd-accent-2) 100%);
+            box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--wd-accent) 32%, transparent);
+            transition: box-shadow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wd-theme-btn {
+            background: linear-gradient(135deg, var(--wd-accent) 0%, var(--wd-accent-2) 100%);
+            box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--wd-accent) 28%, transparent);
+            transition: filter 0.18s ease, transform 0.15s ease, box-shadow 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wd-theme-btn:hover {
+            filter: brightness(1.07);
+        }
+        .wd-theme-text {
+            color: var(--wd-accent);
+        }
+        .wd-theme-soft {
+            background-color: var(--wd-accent-soft);
+            color: var(--wd-accent);
+        }
+        .wd-theme-bar {
+            background: linear-gradient(90deg, var(--wd-accent) 0%, var(--wd-accent-2) 100%);
         }
 
         body {
@@ -574,7 +620,7 @@
         <div class="order-1 flex items-center gap-2.5 sm:gap-3.5 min-w-0 md:flex-1">
             <div class="flex items-center gap-2 sm:gap-2.5 sm:pr-3.5 sm:border-r border-slate-200 dark:border-slate-800 shrink-0">
                 <div onclick="switchView('projects')" title="Open Projects &amp; Daily Hub" class="flex items-center gap-2 sm:gap-2.5 cursor-pointer group">
-                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center shadow-sm shadow-sky-500/25 shrink-0 group-hover:scale-105 transition">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl wd-theme-btn text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
                         <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 2L2 7l10 5 10-5-10-5z" fill="rgba(255,255,255,0.25)" />
                             <path d="M2 17l10 5 10-5" />
@@ -582,8 +628,8 @@
                         </svg>
                     </div>
                     <div>
-                        <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-none group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">Worldaily</h1>
-                        <span class="text-[9px] sm:text-[10px] font-medium text-sky-600 dark:text-sky-400 tracking-wider uppercase block mt-0.5">Projects &amp; Daily</span>
+                        <h1 class="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-none transition">Worldaily</h1>
+                        <span class="text-[9px] sm:text-[10px] font-semibold wd-theme-text tracking-wider uppercase block mt-0.5">Projects &amp; Daily</span>
                     </div>
                 </div>
 
@@ -628,7 +674,7 @@
             </button>
 
             <button onclick="openTaskModal()"
-                class="bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white px-3 sm:px-3.5 py-1.5 sm:w-[118px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shadow-sky-500/20 transition cursor-pointer shrink-0 whitespace-nowrap">
+                class="wd-theme-btn text-white px-3 sm:px-3.5 py-1.5 sm:w-[118px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap">
                 <i class="fa-solid fa-plus text-[11px]"></i>
                 <span data-i18n="new_task">New Task</span>
             </button>
@@ -794,7 +840,7 @@
                         <div class="flex-1 min-w-0 w-full space-y-6">
 
                         <!-- Hub Hero Banner -->
-                        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-500 to-cyan-500 text-white p-5 sm:p-7 shadow-lg shadow-sky-500/15">
+                        <div class="relative overflow-hidden rounded-3xl wd-theme-hero text-white p-5 sm:p-7">
                             <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
                                 <div class="space-y-1.5 max-w-xl">
                                     <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[11px] font-semibold tracking-wide uppercase">
@@ -802,19 +848,19 @@
                                         <span data-i18n="hub_badge">Worldaily Workspace Hub</span>
                                     </div>
                                     <h2 data-i18n="hub_title" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight">Projects &amp; Personal Planner</h2>
-                                    <p data-i18n="hub_subtitle" class="text-xs sm:text-sm text-sky-50/90 leading-relaxed">
+                                    <p data-i18n="hub_subtitle" class="text-xs sm:text-sm text-white/90 leading-relaxed">
                                         Select an active workspace below to manage deliverables, switch to your daily personal routine, or launch a new project.
                                     </p>
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                                     <button onclick="openProjectModal('Project')"
-                                        class="px-4 py-2.5 w-[136px] rounded-xl bg-white text-sky-700 hover:bg-sky-50 font-display font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
+                                        class="px-4 py-2.5 w-[136px] rounded-xl bg-white wd-theme-text hover:bg-white/90 font-display font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
                                         <i class="fa-solid fa-plus"></i>
                                         <span data-i18n="hub_new_project">New Project</span>
                                     </button>
                                     <button onclick="openProjectModal('Personal')"
-                                        class="px-4 py-2.5 w-[168px] rounded-xl bg-sky-700/50 hover:bg-sky-700/70 text-white border border-white/25 font-display font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
+                                        class="px-4 py-2.5 w-[168px] rounded-xl bg-black/20 hover:bg-black/30 text-white border border-white/25 font-display font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
                                         <i class="fa-regular fa-sun"></i>
                                         <span data-i18n="hub_new_personal">New Personal Plan</span>
                                     </button>
@@ -823,20 +869,20 @@
 
                             <!-- Global Workspace Summary Metrics -->
                             <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-6 pt-5 border-t border-white/20">
-                                <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
-                                    <span data-i18n="hub_total_workspaces" class="text-[10px] uppercase tracking-wider text-sky-100/80 font-semibold block">Total Workspaces</span>
+                                <div class="bg-white/12 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
+                                    <span data-i18n="hub_total_workspaces" class="text-[10px] uppercase tracking-wider text-white/80 font-semibold block">Total Workspaces</span>
                                     <strong id="hubMetricProjects" class="font-display text-lg sm:text-xl font-extrabold">2</strong>
                                 </div>
-                                <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
-                                    <span data-i18n="hub_total_tasks" class="text-[10px] uppercase tracking-wider text-sky-100/80 font-semibold block">Total Tasks</span>
+                                <div class="bg-white/12 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
+                                    <span data-i18n="hub_total_tasks" class="text-[10px] uppercase tracking-wider text-white/80 font-semibold block">Total Tasks</span>
                                     <strong id="hubMetricTasks" class="font-display text-lg sm:text-xl font-extrabold">0</strong>
                                 </div>
-                                <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
-                                    <span data-i18n="hub_in_progress" class="text-[10px] uppercase tracking-wider text-sky-100/80 font-semibold block">In Progress</span>
+                                <div class="bg-white/12 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
+                                    <span data-i18n="hub_in_progress" class="text-[10px] uppercase tracking-wider text-white/80 font-semibold block">In Progress</span>
                                     <strong id="hubMetricActive" class="font-display text-lg sm:text-xl font-extrabold">0</strong>
                                 </div>
-                                <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
-                                    <span data-i18n="hub_completion_rate" class="text-[10px] uppercase tracking-wider text-sky-100/80 font-semibold block">Completion Rate</span>
+                                <div class="bg-white/12 backdrop-blur-xs rounded-2xl px-3.5 py-2.5">
+                                    <span data-i18n="hub_completion_rate" class="text-[10px] uppercase tracking-wider text-white/80 font-semibold block">Completion Rate</span>
                                     <strong id="hubMetricRate" class="font-display text-lg sm:text-xl font-extrabold">0%</strong>
                                 </div>
                             </div>
@@ -846,7 +892,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-1.5 bg-white dark:bg-[#111827] p-1 rounded-xl border border-slate-200/80 dark:border-slate-800">
                                 <button onclick="setHubCategoryFilter('ALL')" id="hub-filter-ALL"
-                                    class="hub-cat-btn w-[136px] text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-sky-500/10 text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                                    class="hub-cat-btn w-[136px] text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer wd-theme-soft whitespace-nowrap">
                                     <span data-i18n="hub_filter_all">All Workspaces</span>
                                 </button>
                                 <button onclick="setHubCategoryFilter('Project')" id="hub-filter-Project"
@@ -874,7 +920,7 @@
                         <aside id="globalForumSection" class="w-full xl:w-[460px] 2xl:w-[520px] shrink-0 xl:sticky xl:top-0 bg-white/80 dark:bg-[#111827]/90 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
                             <div class="flex flex-wrap items-start justify-between gap-2.5">
                                 <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                                    <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                                    <div class="w-8 h-8 rounded-xl wd-theme-soft flex items-center justify-center shrink-0 mt-0.5">
                                         <i class="fa-regular fa-comments text-sm"></i>
                                     </div>
                                     <div class="min-w-0 flex-1">
@@ -891,7 +937,7 @@
                                         </select>
                                         <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 absolute right-2.5 pointer-events-none"></i>
                                     </div>
-                                    <span id="forumPostCountBadge" class="h-7 px-2.5 inline-flex items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 text-[11px] font-semibold">0</span>
+                                    <span id="forumPostCountBadge" class="h-7 px-2.5 inline-flex items-center justify-center rounded-xl wd-theme-soft text-[11px] font-semibold">0</span>
                                 </div>
                             </div>
 
@@ -912,11 +958,11 @@
                                     class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 truncate">
-                                        <i class="fa-solid fa-bolt text-sky-500 shrink-0"></i>
+                                        <i class="fa-solid fa-bolt wd-theme-text shrink-0"></i>
                                         <span data-i18n="forum_realtime_hint" class="truncate">Visible in real time to all team members</span>
                                     </span>
                                     <button type="button" onclick="createForumPost()"
-                                        class="w-[126px] justify-center px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-[11px] font-semibold flex items-center gap-1.5 shadow-sm shadow-sky-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
+                                        class="w-[126px] justify-center px-3 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0">
                                         <i class="fa-regular fa-paper-plane text-[10px]"></i>
                                         <span data-i18n="forum_publish_btn">Publish Post</span>
                                     </button>
@@ -2596,6 +2642,7 @@
                 if (icon) icon.className = 'fa-regular fa-moon text-xs';
             }
             localStorage.setItem(LOCAL_STORAGE_THEME_KEY, theme);
+            if (typeof applyActiveProjectTheme === 'function') applyActiveProjectTheme();
             if (currentView === 'charts') renderChartsView();
             if (currentView === 'calendar') renderCalendarView();
         }
@@ -2684,6 +2731,62 @@
         // ============================================================================
         // INITIALIZATION & MULTI-PROJECT PERSISTENCE
         // ============================================================================
+        function computeProjectAccentPalette(hex) {
+            const clean = (hex && hex.startsWith('#')) ? hex.slice(1) : '0284C7';
+            const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+            let r = (parseInt(full.slice(0, 2), 16) || 2) / 255;
+            let g = (parseInt(full.slice(2, 4), 16) || 132) / 255;
+            let b = (parseInt(full.slice(4, 6), 16) || 199) / 255;
+
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            const hslToHex = (hh, ss, ll) => {
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                let rr, gg, bb;
+                if (ss === 0) { rr = gg = bb = ll; }
+                else {
+                    const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+                    const p = 2 * ll - q;
+                    rr = hue2rgb(p, q, hh + 1/3);
+                    gg = hue2rgb(p, q, hh);
+                    bb = hue2rgb(p, q, hh - 1/3);
+                }
+                const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+                return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`;
+            };
+            const isDark = document.documentElement.classList.contains('dark');
+            const primary = `#${full}`;
+            const secondary = hslToHex((h + 0.055) % 1, Math.min(1, s * 1.05), Math.min(0.62, Math.max(0.42, l + 0.08)));
+            const soft = isDark ? hexToRgba(primary, 0.16) : hexToRgba(primary, 0.11);
+            return { primary, secondary, soft };
+        }
+
+        function applyActiveProjectTheme() {
+            const hex = getProjectColorHex(plannerData);
+            const { primary, secondary, soft } = computeProjectAccentPalette(hex);
+            const rootStyle = document.documentElement.style;
+            rootStyle.setProperty('--wd-accent', primary);
+            rootStyle.setProperty('--wd-accent-2', secondary);
+            rootStyle.setProperty('--wd-accent-soft', soft);
+        }
+
         function bindActiveProjectReference() {
             if (!Array.isArray(workspaceStore.members)) workspaceStore.members = [];
             if (!Array.isArray(workspaceStore.projects) || workspaceStore.projects.length === 0) {
@@ -2693,6 +2796,7 @@
                     ...JSON.parse(JSON.stringify(DEFAULT_PLANNER_DATA)),
                     members: workspaceStore.members
                 };
+                applyActiveProjectTheme();
                 return;
             }
             let found = workspaceStore.projects.find(p => p.id === workspaceStore.activeProjectId);
@@ -2702,6 +2806,7 @@
             }
             found.members = workspaceStore.members;
             plannerData = found;
+            applyActiveProjectTheme();
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
@@ -2820,12 +2925,12 @@
                     const pColor = getProjectColorHex(p);
                     return `
                         <button type="button" onclick="selectProject('${p.id}', false); toggleSidebarProjectDropdown(false);"
-                            class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-start justify-between gap-2 transition cursor-pointer ${isActive ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
+                            class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-start justify-between gap-2 transition cursor-pointer ${isActive ? 'wd-theme-soft font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
                             <span class="flex items-start gap-2 min-w-0">
                                 <i class="fa-solid ${ic} text-[11px] mt-0.5 shrink-0" style="color:${pColor}"></i>
                                 <span class="leading-snug break-words">${escapeHtml(p.planTitle)}</span>
                             </span>
-                            ${isActive ? '<i class="fa-solid fa-check text-[10px] text-sky-500 mt-1 shrink-0"></i>' : ''}
+                            ${isActive ? '<i class="fa-solid fa-check text-[10px] mt-1 shrink-0" style="color:${pColor}"></i>' : ''}
                         </button>
                     `;
                 }).join('');
@@ -3030,7 +3135,7 @@
                 if (!btn) return;
                 const wCls = widths[c] || '';
                 if (c === cat) {
-                    btn.className = `hub-cat-btn ${wCls} text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-sky-500/10 text-sky-600 dark:text-sky-400 whitespace-nowrap`;
+                    btn.className = `hub-cat-btn ${wCls} text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer wd-theme-soft whitespace-nowrap`;
                 } else {
                     btn.className = `hub-cat-btn ${wCls} text-center px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap`;
                 }
@@ -3163,11 +3268,11 @@
                             </div>
 
                             <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-gradient-to-r from-sky-400 to-sky-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                                <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color:${projColor}"></div>
                             </div>
 
                             <div class="flex items-center justify-between pt-1">
-                                <span class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 group-hover:translate-x-0.5 transition flex items-center gap-1.5">
+                                <span style="color:${projColor}" class="text-[11px] font-semibold group-hover:translate-x-0.5 transition flex items-center gap-1.5">
                                     <span>${t('card_open_workspace')}</span>
                                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                                 </span>
@@ -3447,6 +3552,7 @@
                     proj.enabledViews = enabledViews;
                 }
                 closeProjectModal();
+                applyActiveProjectTheme();
                 applyActiveProjectEnabledViews();
                 saveDataState('Workspace updated!');
             } else {
