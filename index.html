@@ -1610,7 +1610,7 @@
                         </button>
                         <button type="button" onclick="setProjectModalCategory('Personal')" data-cat="Personal"
                             class="proj-cat-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-                            <i class="fa-regular fa-sun text-amber-500"></i>
+                            <i class="fa-regular fa-sun text-sky-500"></i>
                             <span data-i18n="hub_filter_personal">Personal &amp; Daily</span>
                         </button>
                     </div>
@@ -3086,8 +3086,8 @@
                 const projColor = getProjectColorHex(p);
 
                 const catBadge = isPersonal
-                    ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center gap-1"><i class="fa-regular fa-sun text-[9px]"></i>${t('card_personal_badge')}</span>`
-                    : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center gap-1"><i class="fa-solid fa-briefcase text-[9px]"></i>${t('card_project_badge')}</span>`;
+                    ? `<span style="background-color:${hexToRgba(projColor, 0.10)};color:${projColor};border-color:${hexToRgba(projColor, 0.25)}" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"><i class="fa-regular fa-sun text-[9px]"></i>${t('card_personal_badge')}</span>`
+                    : `<span style="background-color:${hexToRgba(projColor, 0.10)};color:${projColor};border-color:${hexToRgba(projColor, 0.25)}" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"><i class="fa-solid fa-briefcase text-[9px]"></i>${t('card_project_badge')}</span>`;
 
                 // Preview up to 2 next active/pending tasks
                 const previewTasks = tasks.filter(t => t.status !== 'Completed').slice(0, 2);
@@ -3102,7 +3102,8 @@
 
                 return `
                     <div onclick="selectProject('${p.id}', false)"
-                        class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group ${isCurrent ? 'ring-2 ring-sky-500 border-sky-500/50' : ''}">
+                        style="${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
+                        class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group">
                         <div>
                             <!-- Top Row: Icon + Badges + Edit/Delete -->
                             <div class="flex items-start justify-between gap-2 mb-3.5">
@@ -3325,7 +3326,7 @@
             if (proj && proj.color && typeof proj.color === 'string' && proj.color.startsWith('#')) {
                 return proj.color;
             }
-            return (proj && proj.category === 'Personal') ? '#F59E0B' : '#0284C7';
+            return '#0284C7';
         }
 
         function renderProjectModalColorSelector() {
@@ -3406,7 +3407,7 @@
                 document.getElementById('projectModalTitle').value = '';
                 document.getElementById('projectModalDesc').value = '';
                 setProjectModalCategory(cat, true);
-                document.getElementById('projectModalColor').value = cat === 'Personal' ? '#F59E0B' : '#0284C7';
+                document.getElementById('projectModalColor').value = '#0284C7';
                 setProjectModalIcon(cat === 'Personal' ? 'fa-sun' : 'fa-briefcase');
                 renderProjectModalColorSelector();
             }
@@ -3432,7 +3433,7 @@
             const category = document.getElementById('projectModalCategory').value || 'Project';
             const description = document.getElementById('projectModalDesc').value.trim();
             const icon = document.getElementById('projectModalIcon').value || 'fa-layer-group';
-            const color = document.getElementById('projectModalColor')?.value || (category === 'Personal' ? '#F59E0B' : '#0284C7');
+            const color = document.getElementById('projectModalColor')?.value || '#0284C7';
             const enabledViews = projectModalSelectedViews.length > 0 ? [...projectModalSelectedViews] : [...ALL_PROJECT_VIEW_IDS];
 
             if (editingProjectId) {
