@@ -221,6 +221,64 @@
             pointer-events: none;
         }
 
+        /* Strategy Mind Map — Living Organism Pulse & Floating Description */
+        @keyframes mmOrganicPulseFlow {
+            0%   { stroke-dashoffset: 56; }
+            100% { stroke-dashoffset: 0; }
+        }
+        @keyframes mmLivingDotBreath {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50%      { transform: scale(1.38); opacity: 0.45; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .mm-organic-pulse-path {
+                stroke-dasharray: 10 46;
+                animation: mmOrganicPulseFlow 2.4s linear infinite;
+            }
+            .mm-living-dot-halo {
+                animation: mmLivingDotBreath 2.2s ease-in-out infinite;
+            }
+        }
+        #mindMapFloatingDesc {
+            transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+
+        /* Worldaily Persistent Guided Tour (<dialog popover="manual">) */
+        dialog:modal {
+            overscroll-behavior: contain;
+        }
+        dialog::backdrop {
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+        #worldailyTourDialog[popover] {
+            position: fixed;
+            inset: auto;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            overflow: visible;
+            max-width: calc(100vw - 24px);
+            z-index: 9999;
+        }
+        #worldailyTourDialog:not(:popover-open):not([open]) {
+            display: none;
+        }
+        #worldailyTourSpotlight {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 18px;
+            border: 2px solid var(--wd-accent);
+            box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.28), 0 0 0 4px var(--wd-accent-soft), 0 0 28px rgba(14, 165, 233, 0.35);
+            transition: top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                        left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                        width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                        height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.2s ease;
+            z-index: 9990;
+        }
+
         body {
             background-color: var(--bg-app);
             color: var(--text-main);
@@ -754,8 +812,15 @@
             </div>
         </div>
 
-        <!-- Right: Language, Theme & New Task (never wraps to left under logo) -->
+        <!-- Right: Take a Tour, Language, Theme & New Task (never wraps to left under logo) -->
         <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2 ml-auto md:ml-0 shrink-0">
+            <!-- Guided Presentation Tour Button -->
+            <button type="button" id="takeTourBtn" onclick="startWorldailyTour()" title="Take a guided tour of Worldaily"
+                class="h-8 px-2.5 sm:px-3 rounded-xl wd-theme-soft hover:brightness-95 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap">
+                <i class="fa-regular fa-compass text-xs"></i>
+                <span data-i18n="take_tour" class="hidden sm:inline">Take a Tour</span>
+            </button>
+
             <!-- Language Selector (EN / PT) -->
             <div class="relative flex items-center shrink-0 w-[68px]" title="Language / Idioma">
                 <i class="fa-solid fa-globe text-[11px] text-slate-400 dark:text-slate-400 absolute left-2.5 pointer-events-none"></i>
@@ -1425,10 +1490,10 @@
                                     <i class="fa-solid fa-sitemap wd-theme-text text-[10px]"></i>
                                     <span>Auto-Layout</span>
                                 </button>
-                                <button type="button" id="mmToggleAllDescBtn" onclick="toggleAllMindMapDescriptions()" title="Collapse or expand all idea descriptions"
+                                <button type="button" id="mmOrganicBtn" onclick="toggleMindMapOrganicMode()" title="Give vivid organism colors &amp; living pulse to every connected idea"
                                     class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
-                                    <i id="mmToggleAllDescIcon" class="fa-solid fa-angles-up wd-theme-text text-[10px]"></i>
-                                    <span id="mmToggleAllDescLabel" data-i18n="mm_collapse_desc">Hide Desc.</span>
+                                    <i id="mmOrganicBtnIcon" class="fa-solid fa-dna text-emerald-500 text-[10px]"></i>
+                                    <span id="mmOrganicBtnLabel" data-i18n="mm_organic">Living Colors</span>
                                 </button>
                             </div>
                         </div>
@@ -1457,6 +1522,7 @@
                                     <marker id="mmArrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
                                         <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="currentColor" opacity="0.7" />
                                     </marker>
+                                    <g id="mindMapDynamicDefs"></g>
                                 </defs>
                                 <g id="mindMapEdgesGroup"></g>
                                 <g id="mindMapGuidesGroup"></g>
@@ -1468,6 +1534,30 @@
                             <div id="mindMapMarqueeBox" class="hidden absolute border border-sky-500 bg-sky-500/10 rounded-lg pointer-events-none z-30"></div>
                             <!-- HTML Layer: Draggable Mind Map Nodes -->
                             <div id="mindMapNodesLayer" class="absolute inset-0 w-full h-full"></div>
+                            <!-- Floating Idea Description Popover Card -->
+                            <div id="mindMapFloatingDesc"
+                                onmouseenter="onMindMapFloatCardEnter()"
+                                onmouseleave="onMindMapFloatCardLeave()"
+                                onpointerdown="event.stopPropagation()"
+                                class="hidden absolute z-50 w-[268px] sm:w-[292px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/90 shadow-2xl p-3.5">
+                                <div id="mindMapFloatingDescArrow" class="w-2.5 h-2.5 rotate-45 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/90 absolute top-4 -left-[6px] border-l border-b"></div>
+                                <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span id="mindMapFloatingDescDot" class="w-2 h-2 rounded-full shrink-0 bg-sky-500"></span>
+                                        <span id="mindMapFloatingDescTitle" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 truncate">Idea</span>
+                                    </div>
+                                    <button type="button" onclick="closeMindMapFloatingDesc(true)" title="Close"
+                                        class="w-5 h-5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
+                                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                                    </button>
+                                </div>
+                                <textarea id="mindMapFloatingDescInput" rows="4"
+                                    oninput="onMindMapFloatingDescInput(this)"
+                                    onfocus="pinMindMapFloatingDesc()"
+                                    onkeydown="if(event.key==='Escape'){event.stopPropagation(); closeMindMapFloatingDesc(true);}"
+                                    placeholder="Add description, context or notes..."
+                                    class="w-full bg-transparent text-xs text-slate-600 dark:text-slate-300 leading-relaxed outline-none resize-y min-h-[72px] max-h-[220px] select-text"></textarea>
+                            </div>
                             <!-- Subtle Hint Pill -->
                             <div class="absolute bottom-3 left-3 flex items-center gap-2 pointer-events-none z-20">
                                 <div id="mmSelectionCountBadge" class="hidden px-2.5 py-1.5 rounded-xl wd-theme-btn text-white text-[10px] font-bold shadow-xs"></div>
@@ -2206,6 +2296,65 @@
         <span id="geminiGhostLabel" class="px-2.5 py-1 rounded-xl bg-slate-900/95 dark:bg-sky-600 text-white text-[11px] font-semibold shadow-lg whitespace-nowrap border border-sky-400/30">Gemini</span>
     </div>
 
+    <!-- ============================================================================ -->
+    <!-- WORLDAILY INTERACTIVE PRESENTATION TOUR (Spotlight + Native Top-Layer Dialog) -->
+    <!-- ============================================================================ -->
+    <div id="worldailyTourSpotlight" class="hidden opacity-0"></div>
+
+    <dialog id="worldailyTourDialog" popover="manual" aria-labelledby="worldailyTourTitle">
+        <div class="w-[340px] sm:w-[392px] rounded-2xl overflow-hidden shadow-2xl border border-slate-200/90 dark:border-slate-700/90 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl text-slate-800 dark:text-slate-100">
+            <!-- Top Accent Progress Track -->
+            <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div id="worldailyTourProgressBar" class="h-full wd-theme-bar transition-all duration-300" style="width: 10%;"></div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-3.5">
+                <!-- Header: Icon + Step Counter + Close Button -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-xl wd-theme-btn text-white flex items-center justify-center shadow-xs shrink-0">
+                            <i id="worldailyTourIcon" class="fa-solid fa-shapes text-xs"></i>
+                        </div>
+                        <span id="worldailyTourStepCounter" class="px-2 py-0.5 rounded-full wd-theme-soft text-[10px] font-bold tracking-wide uppercase">1 / 11</span>
+                    </div>
+                    <button type="button" id="worldailyTourCloseBtn" popovertarget="worldailyTourDialog" popovertargetaction="hide" onclick="endWorldailyTour()" aria-label="Close tour"
+                        class="w-7 h-7 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Step Heading & Rich Description -->
+                <div class="space-y-1.5">
+                    <h2 id="worldailyTourTitle" class="font-display font-extrabold text-sm sm:text-base text-slate-900 dark:text-white leading-snug">
+                        Welcome to Worldaily
+                    </h2>
+                    <p id="worldailyTourBody" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Explore projects, tasks, Kanban, schedules, strategy boards and AI in one unified workspace.
+                    </p>
+                </div>
+
+                <!-- Feature Highlights Pills -->
+                <div id="worldailyTourHighlights" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+
+                <!-- Step Dots + Navigation Controls -->
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div id="worldailyTourDots" class="flex items-center gap-1"></div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="worldailyTourPrevBtn" onclick="prevWorldailyTourStep()"
+                            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold transition cursor-pointer">
+                            Back
+                        </button>
+                        <button type="button" id="worldailyTourNextBtn" onclick="nextWorldailyTourStep()"
+                            class="px-3.5 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <span id="worldailyTourNextLabel">Next</span>
+                            <i id="worldailyTourNextIcon" class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
     <script>
         const DEFAULT_LABELS_CATALOG = [
             { id: "lbl-strategy", name: "Strategy",    bg: "#FCE7F3", text: "#9D174D" },
@@ -2381,8 +2530,8 @@
                 mm_add_child: 'Add Branch',
                 mm_align_h: 'Align H',
                 mm_align_v: 'Align V',
-                mm_collapse_desc: 'Hide Desc.',
-                mm_expand_desc: 'Show Desc.',
+                mm_organic: 'Living Colors',
+                take_tour: 'Take a Tour',
                 mm_undo_draw: 'Undo',
                 mm_clear_draw: 'Clear Ink',
                 mm_hint: 'Drag handle to move • Pull side dots to connect • ⌘/Ctrl+Click or drag box to multi-select & move together',
@@ -2597,8 +2746,8 @@
                 mm_add_child: 'Ramificar',
                 mm_align_h: 'Alinhar H',
                 mm_align_v: 'Alinhar V',
-                mm_collapse_desc: 'Ocultar Desc.',
-                mm_expand_desc: 'Mostrar Desc.',
+                mm_organic: 'Cores Vivas',
+                take_tour: 'Take a Tour',
                 mm_undo_draw: 'Desfazer',
                 mm_clear_draw: 'Limpar Traços',
                 mm_hint: 'Arraste para mover • Puxe as bolinhas laterais para conectar • ⌘/Ctrl+Clique ou arraste caixa para selecionar e mover vários juntos',
@@ -2725,6 +2874,9 @@
             renderMemberFilterButtons();
             updateViewHeaderMeta(currentView);
             renderCurrentView();
+            if (typeof wdTourActive !== 'undefined' && wdTourActive && typeof renderWorldailyTourStep === 'function') {
+                renderWorldailyTourStep(false);
+            }
             if (typeof fbCurrentUser !== 'undefined') {
                 if (fbCurrentUser) updateSyncIndicator(t('sync_realtime'), true);
                 else updateSyncIndicator(t('sync_signin_prompt'), false);
@@ -5803,6 +5955,7 @@
             if (plannerData.activeMindMapBoardId === boardId) return;
             const exists = (plannerData.mindMapBoards || []).some(b => b.id === boardId);
             if (!exists) return;
+            if (typeof closeMindMapFloatingDesc === 'function') closeMindMapFloatingDesc(true);
             plannerData.activeMindMapBoardId = boardId;
             mindMapSelectedNodeId = null;
             mindMapSelectedIds.clear();
@@ -5968,6 +6121,13 @@
                 ? (currentLang === 'pt' ? 'Novo Título de Seção' : 'New Section Title')
                 : (currentLang === 'pt' ? (parent ? 'Nova Ramificação' : 'Nova Ideia') : (parent ? 'New Branch' : 'New Idea'));
 
+            let assignedColor = mindMapColor;
+            if (parent && mm.organicMode) {
+                const siblingCount = mm.edges.filter(e => e.from === parent.id).length;
+                const baseIdx = MM_ORGANIC_PALETTE.indexOf(parent.color);
+                assignedColor = MM_ORGANIC_PALETTE[((baseIdx >= 0 ? baseIdx : 0) + siblingCount + 1) % MM_ORGANIC_PALETTE.length];
+            }
+
             mm.nodes.push({
                 id,
                 type: isTitle ? 'title' : 'idea',
@@ -5975,7 +6135,7 @@
                 description: '',
                 x,
                 y,
-                color: mindMapColor
+                color: assignedColor
             });
             if (parent) {
                 mm.edges.push({ id: 'e-' + Date.now(), from: parent.id, to: id });
@@ -5986,6 +6146,7 @@
         }
 
         function deleteMindMapNode(nodeId) {
+            if (mmFloatingDescNodeId === nodeId) closeMindMapFloatingDesc(true);
             const mm = ensureProjectMindMap();
             mm.nodes = mm.nodes.filter(n => n.id !== nodeId);
             mm.edges = mm.edges.filter(e => e.from !== nodeId && e.to !== nodeId);
@@ -6188,6 +6349,114 @@
             }
         }
 
+        const MM_ORGANIC_PALETTE = [
+            '#0EA5E9', '#10B981', '#F43F5E', '#8B5CF6',
+            '#F59E0B', '#06B6D4', '#EC4899', '#6366F1'
+        ];
+        let mmOrganicCycleOffset = 0;
+        let mmFloatingDescNodeId = null;
+        let mmFloatingDescPinned = false;
+        let mmFloatingDescHoverTimer = null;
+        let mmFloatingDescSaveTimer = null;
+
+        function getMindMapConnectedNodeSet(mm) {
+            const set = new Set();
+            (mm.edges || []).forEach(ed => {
+                if (ed.from) set.add(ed.from);
+                if (ed.to) set.add(ed.to);
+            });
+            return set;
+        }
+
+        function applyOrganicColorsToConnectedNodes(mm, advancePalette = false) {
+            if (!mm || !Array.isArray(mm.nodes) || !Array.isArray(mm.edges)) return;
+            if (advancePalette) mmOrganicCycleOffset = (mmOrganicCycleOffset + 1) % MM_ORGANIC_PALETTE.length;
+            const connectedIds = getMindMapConnectedNodeSet(mm);
+            if (connectedIds.size === 0) return;
+
+            const ideaMap = new Map();
+            mm.nodes.forEach(n => {
+                if (n.type !== 'title' && connectedIds.has(n.id)) ideaMap.set(n.id, n);
+            });
+            if (ideaMap.size === 0) return;
+
+            const adj = new Map();
+            const inDegree = new Map();
+            ideaMap.forEach((_, id) => { adj.set(id, []); inDegree.set(id, 0); });
+            mm.edges.forEach(ed => {
+                if (ideaMap.has(ed.from) && ideaMap.has(ed.to)) {
+                    adj.get(ed.from).push(ed.to);
+                    adj.get(ed.to).push(ed.from);
+                    inDegree.set(ed.to, (inDegree.get(ed.to) || 0) + 1);
+                }
+            });
+
+            const visited = new Set();
+            let colorCursor = mmOrganicCycleOffset;
+            const orderedCandidates = [...ideaMap.keys()].sort((a, b) => {
+                const inDiff = (inDegree.get(a) || 0) - (inDegree.get(b) || 0);
+                if (inDiff !== 0) return inDiff;
+                return (adj.get(b)?.length || 0) - (adj.get(a)?.length || 0);
+            });
+
+            orderedCandidates.forEach(startId => {
+                if (visited.has(startId)) return;
+                visited.add(startId);
+                const rootNode = ideaMap.get(startId);
+                rootNode.color = MM_ORGANIC_PALETTE[colorCursor % MM_ORGANIC_PALETTE.length];
+                colorCursor++;
+
+                const neighbors = adj.get(startId) || [];
+                neighbors.forEach((branchId) => {
+                    if (visited.has(branchId)) return;
+                    const branchColor = MM_ORGANIC_PALETTE[colorCursor % MM_ORGANIC_PALETTE.length];
+                    colorCursor++;
+                    const queue = [{ id: branchId, depth: 1, baseIdx: colorCursor - 1 }];
+                    visited.add(branchId);
+                    while (queue.length > 0) {
+                        const cur = queue.shift();
+                        const curNode = ideaMap.get(cur.id);
+                        if (curNode) {
+                            curNode.color = cur.depth === 1
+                                ? branchColor
+                                : MM_ORGANIC_PALETTE[(cur.baseIdx + cur.depth - 1) % MM_ORGANIC_PALETTE.length];
+                        }
+                        (adj.get(cur.id) || []).forEach((nxtId, kIdx) => {
+                            if (!visited.has(nxtId)) {
+                                visited.add(nxtId);
+                                queue.push({ id: nxtId, depth: cur.depth + 1 + kIdx, baseIdx: cur.baseIdx });
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        function toggleMindMapOrganicMode() {
+            const mm = ensureProjectMindMap();
+            mm.organicMode = !mm.organicMode;
+            if (mm.organicMode) {
+                applyOrganicColorsToConnectedNodes(mm, true);
+            }
+            saveDataState('');
+        }
+
+        function updateMindMapOrganicButton() {
+            const btn = document.getElementById('mmOrganicBtn');
+            const icon = document.getElementById('mmOrganicBtnIcon');
+            const label = document.getElementById('mmOrganicBtnLabel');
+            if (!btn || !icon || !label) return;
+            const mm = ensureProjectMindMap();
+            const isOn = Boolean(mm.organicMode);
+            btn.className = isOn
+                ? 'px-2.5 py-1 rounded-lg bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white shadow-xs text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap'
+                : 'px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap';
+            icon.className = isOn
+                ? 'fa-solid fa-dna text-white text-[10px]'
+                : 'fa-solid fa-dna text-emerald-500 text-[10px]';
+            label.textContent = t('mm_organic');
+        }
+
         function editMindMapNodeDesc(nodeId, newDesc) {
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
@@ -6199,63 +6468,182 @@
             }
         }
 
-        function toggleMindMapNodeDesc(nodeId, ev) {
+        function positionMindMapFloatingDesc(nodeId) {
+            const cardEl = document.getElementById('mindMapFloatingDesc');
+            const arrowEl = document.getElementById('mindMapFloatingDescArrow');
+            const vp = document.getElementById('mindMapViewport');
+            if (!cardEl || !vp || !nodeId) return;
+            const mm = ensureProjectMindMap();
+            const exists = mm.nodes.some(n => n.id === nodeId);
+            if (!exists) {
+                closeMindMapFloatingDesc(true);
+                return;
+            }
+            const box = getMindMapNodeBox(nodeId);
+            const popW = cardEl.offsetWidth || 284;
+            const popH = cardEl.offsetHeight || 156;
+            const vpW = vp.clientWidth || 1360;
+            const vpH = vp.clientHeight || 760;
+
+            let placeLeft = false;
+            let left = box.right + 14;
+            if (left + popW > vpW - 14 && box.x - popW - 14 >= 12) {
+                left = box.x - popW - 14;
+                placeLeft = true;
+            } else {
+                left = Math.max(12, Math.min(vpW - popW - 12, left));
+            }
+            const top = Math.max(12, Math.min(vpH - popH - 12, box.y - 4));
+
+            cardEl.style.left = `${Math.round(left)}px`;
+            cardEl.style.top = `${Math.round(top)}px`;
+
+            if (arrowEl) {
+                const arrowTop = Math.max(12, Math.min(popH - 22, Math.round(box.cy - top - 5)));
+                arrowEl.style.top = `${arrowTop}px`;
+                if (placeLeft) {
+                    arrowEl.className = 'w-2.5 h-2.5 rotate-45 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/90 absolute -right-[6px] border-r border-t';
+                } else {
+                    arrowEl.className = 'w-2.5 h-2.5 rotate-45 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/90 absolute -left-[6px] border-l border-b';
+                }
+            }
+        }
+
+        function openMindMapFloatingDesc(nodeId, pinAndFocus = false, ev = null) {
             if (ev) {
                 ev.stopPropagation();
                 ev.preventDefault();
             }
+            clearTimeout(mmFloatingDescHoverTimer);
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
             if (!node || node.type === 'title') return;
-            node.descCollapsed = !node.descCollapsed;
-            const willFocusEmpty = !node.descCollapsed && !(node.description && String(node.description).trim());
-            saveDataState('');
-            if (willFocusEmpty) {
+
+            const cardEl = document.getElementById('mindMapFloatingDesc');
+            const titleEl = document.getElementById('mindMapFloatingDescTitle');
+            const dotEl = document.getElementById('mindMapFloatingDescDot');
+            const inputEl = document.getElementById('mindMapFloatingDescInput');
+            if (!cardEl || !inputEl) return;
+
+            const wasSameNode = mmFloatingDescNodeId === nodeId && !cardEl.classList.contains('hidden');
+            if (wasSameNode && pinAndFocus && mmFloatingDescPinned) {
+                closeMindMapFloatingDesc(true);
+                return;
+            }
+
+            mmFloatingDescNodeId = nodeId;
+            if (pinAndFocus) mmFloatingDescPinned = true;
+
+            const col = node.color || '#0284C7';
+            if (titleEl) titleEl.textContent = node.text || 'Idea';
+            if (dotEl) dotEl.style.backgroundColor = col;
+            cardEl.style.borderColor = hexToRgba(col, 0.45);
+            inputEl.placeholder = currentLang === 'pt'
+                ? 'Adicione descrição, contexto ou detalhes...'
+                : 'Add description, context or details...';
+            if (document.activeElement !== inputEl || !wasSameNode) {
+                inputEl.value = node.description || '';
+            }
+
+            cardEl.classList.remove('hidden');
+            positionMindMapFloatingDesc(nodeId);
+
+            if (pinAndFocus) {
                 requestAnimationFrame(() => {
-                    const descEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="desc"]`);
-                    if (descEl) descEl.focus();
+                    inputEl.focus();
+                    inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
                 });
             }
         }
 
-        function expandMindMapNodeDescAndFocus(nodeId) {
+        function pinMindMapFloatingDesc() {
+            mmFloatingDescPinned = true;
+            clearTimeout(mmFloatingDescHoverTimer);
+        }
+
+        function closeMindMapFloatingDesc(force = false) {
+            if (!force && mmFloatingDescPinned) return;
+            clearTimeout(mmFloatingDescHoverTimer);
+            const cardEl = document.getElementById('mindMapFloatingDesc');
+            const inputEl = document.getElementById('mindMapFloatingDescInput');
+            if (mmFloatingDescNodeId && inputEl) {
+                const prevId = mmFloatingDescNodeId;
+                const val = inputEl.value;
+                mmFloatingDescNodeId = null;
+                mmFloatingDescPinned = false;
+                if (cardEl) cardEl.classList.add('hidden');
+                editMindMapNodeDesc(prevId, val);
+                return;
+            }
+            mmFloatingDescNodeId = null;
+            mmFloatingDescPinned = false;
+            if (cardEl) cardEl.classList.add('hidden');
+        }
+
+        function onMindMapNodeHoverEnter(nodeId) {
+            if (mmDragState || mmConnectDragState || mmMarqueeState) return;
+            if (mmFloatingDescPinned && mmFloatingDescNodeId && mmFloatingDescNodeId !== nodeId) return;
+            clearTimeout(mmFloatingDescHoverTimer);
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
             if (!node || node.type === 'title') return;
-            if (node.descCollapsed) {
-                node.descCollapsed = false;
-                saveDataState('');
+            if (node.description && String(node.description).trim()) {
+                openMindMapFloatingDesc(nodeId, false);
             }
-            requestAnimationFrame(() => {
-                const descEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="desc"]`);
-                if (descEl) descEl.focus();
-            });
         }
 
-        function toggleAllMindMapDescriptions() {
-            const mm = ensureProjectMindMap();
-            const ideaNodes = (mm.nodes || []).filter(n => n.type !== 'title');
-            if (ideaNodes.length === 0) return;
-            const withDesc = ideaNodes.filter(n => n.description && String(n.description).trim());
-            const pool = withDesc.length > 0 ? withDesc : ideaNodes;
-            const anyExpanded = pool.some(n => !n.descCollapsed);
-            ideaNodes.forEach(n => { n.descCollapsed = anyExpanded; });
-            saveDataState('');
+        function onMindMapNodeHoverLeave(nodeId) {
+            if (mmFloatingDescPinned) return;
+            clearTimeout(mmFloatingDescHoverTimer);
+            mmFloatingDescHoverTimer = setTimeout(() => {
+                if (!mmFloatingDescPinned && mmFloatingDescNodeId === nodeId) {
+                    closeMindMapFloatingDesc(true);
+                }
+            }, 180);
         }
 
-        function updateMindMapDescToggleButton() {
-            const btn = document.getElementById('mmToggleAllDescBtn');
-            const icon = document.getElementById('mmToggleAllDescIcon');
-            const label = document.getElementById('mmToggleAllDescLabel');
-            if (!btn || !icon || !label) return;
+        function onMindMapFloatCardEnter() {
+            clearTimeout(mmFloatingDescHoverTimer);
+        }
+
+        function onMindMapFloatCardLeave() {
+            if (mmFloatingDescPinned) return;
+            clearTimeout(mmFloatingDescHoverTimer);
+            mmFloatingDescHoverTimer = setTimeout(() => {
+                if (!mmFloatingDescPinned) closeMindMapFloatingDesc(true);
+            }, 180);
+        }
+
+        function onMindMapFloatingDescInput(textareaEl) {
+            if (!mmFloatingDescNodeId || !textareaEl) return;
             const mm = ensureProjectMindMap();
-            const ideaNodes = (mm.nodes || []).filter(n => n.type !== 'title');
-            const withDesc = ideaNodes.filter(n => n.description && String(n.description).trim());
-            const pool = withDesc.length > 0 ? withDesc : ideaNodes;
-            const anyExpanded = pool.length === 0 || pool.some(n => !n.descCollapsed);
-            icon.className = `fa-solid ${anyExpanded ? 'fa-angles-up' : 'fa-angles-down'} wd-theme-text text-[10px]`;
-            label.setAttribute('data-i18n', anyExpanded ? 'mm_collapse_desc' : 'mm_expand_desc');
-            label.textContent = t(anyExpanded ? 'mm_collapse_desc' : 'mm_expand_desc');
+            const node = mm.nodes.find(n => n.id === mmFloatingDescNodeId);
+            if (!node) return;
+            node.description = String(textareaEl.value || '').trim();
+            clearTimeout(mmFloatingDescSaveTimer);
+            mmFloatingDescSaveTimer = setTimeout(() => {
+                plannerData.lastUpdated = new Date().toISOString();
+                try {
+                    localStorage.setItem(LOCAL_STORAGE_STORE_KEY, JSON.stringify(workspaceStore));
+                    localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(plannerData));
+                } catch (e) {}
+                debouncedSaveToGitHub();
+                debouncedSyncToFirestore();
+                // Update indicator icon on the card without interrupting typing
+                const btn = document.querySelector(`[data-mm-node="${node.id}"] [data-mm-toggle-desc]`);
+                if (btn) {
+                    const hasDesc = Boolean(node.description);
+                    const rawCol = node.color || '#0284C7';
+                    btn.style.backgroundColor = hasDesc ? hexToRgba(rawCol, 0.16) : '';
+                    btn.style.color = hasDesc ? rawCol : '';
+                    btn.classList.toggle('opacity-100', hasDesc);
+                    btn.classList.toggle('opacity-0', !hasDesc);
+                }
+            }, 350);
+        }
+
+        function expandMindMapNodeDescAndFocus(nodeId) {
+            openMindMapFloatingDesc(nodeId, true);
         }
 
         function undoMindMapStroke() {
@@ -6422,6 +6810,16 @@
             );
             if (!exists) {
                 mm.edges.push({ id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), from: fromId, to: toId });
+                if (mm.organicMode) {
+                    const toNode = mm.nodes.find(n => n.id === toId);
+                    const fromNode = mm.nodes.find(n => n.id === fromId);
+                    if (toNode && toNode.type !== 'title') {
+                        const siblingCount = mm.edges.filter(e => e.from === fromId).length;
+                        const baseIdx = MM_ORGANIC_PALETTE.indexOf(fromNode?.color);
+                        const nextIdx = ((baseIdx >= 0 ? baseIdx : 0) + siblingCount) % MM_ORGANIC_PALETTE.length;
+                        toNode.color = MM_ORGANIC_PALETTE[nextIdx];
+                    }
+                }
                 saveDataState('');
                 return true;
             }
@@ -6436,7 +6834,10 @@
 
             vp.addEventListener('pointerdown', (e) => {
                 if (e.button !== undefined && e.button !== 0) return;
+                if (e.target.closest('#mindMapFloatingDesc')) return;
                 if (e.target.closest('[data-mm-node]') || e.target.closest('.mm-edge-group')) return;
+
+                if (mmFloatingDescNodeId) closeMindMapFloatingDesc(true);
 
                 const rect = vp.getBoundingClientRect();
                 const x = Math.round(e.clientX - rect.left);
@@ -6545,6 +6946,7 @@
                     });
                     renderMindMapGuides(snap.guideX, snap.guideY);
                     renderMindMapSvgOnly();
+                    if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
                 } else if (mmMarqueeState) {
                     const curX = Math.max(0, Math.min(rect.width, Math.round(e.clientX - rect.left)));
                     const curY = Math.max(0, Math.min(rect.height, Math.round(e.clientY - rect.top)));
@@ -6791,31 +7193,51 @@
                 c1x = x1; c1y = y1 + (dy >= 0 ? bend : -bend);
                 c2x = x2; c2y = y2 - (dy >= 0 ? bend : -bend);
             }
-            return { d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`, midX: (x1 + x2) / 2, midY: (y1 + y2) / 2 };
+            return {
+                d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`,
+                x1, y1, x2, y2,
+                midX: (x1 + x2) / 2,
+                midY: (y1 + y2) / 2
+            };
         }
 
         function renderMindMapSvgOnly() {
             const edgesGroup = document.getElementById('mindMapEdgesGroup');
             const strokesGroup = document.getElementById('mindMapStrokesGroup');
+            const dynamicDefs = document.getElementById('mindMapDynamicDefs');
             if (!edgesGroup || !strokesGroup) return;
             const mm = ensureProjectMindMap();
+            const isOrganic = Boolean(mm.organicMode);
             const unlinkHint = currentLang === 'pt' ? 'Clique para remover conexão' : 'Click to remove connection';
+            const defsArr = [];
 
-            edgesGroup.innerHTML = mm.edges.map(ed => {
+            edgesGroup.innerHTML = mm.edges.map((ed, idx) => {
                 const fromNode = mm.nodes.find(n => n.id === ed.from);
                 const toNode = mm.nodes.find(n => n.id === ed.to);
                 if (!fromNode || !toNode) return '';
                 const fb = getMindMapNodeBox(fromNode.id);
                 const tb = getMindMapNodeBox(toNode.id);
-                const { d } = computeSmartEdgePath(fb, tb);
-                const col = escapeHtml(toNode.color || '#0284C7');
+                const { d, x1, y1, x2, y2 } = computeSmartEdgePath(fb, tb);
+                const fromCol = escapeHtml(fromNode.color || '#0284C7');
+                const toCol = escapeHtml(toNode.color || '#0284C7');
+                const gradId = `mm-edge-grad-${idx}`;
+                defsArr.push(`
+                    <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+                        <stop offset="0%" stop-color="${fromCol}" />
+                        <stop offset="100%" stop-color="${toCol}" />
+                    </linearGradient>`);
+
                 return `
                     <g class="mm-edge-group" onclick="deleteMindMapEdge('${ed.id}', event)">
                         <title>${unlinkHint}</title>
                         <path d="${d}" fill="none" stroke="transparent" stroke-width="14" />
-                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="${col}" style="color:${col}" stroke-width="2.4" stroke-opacity="0.68" marker-end="url(#mmArrowHead)" />
+                        ${isOrganic ? `<path d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round" />` : ''}
+                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="url(#${gradId})" style="color:${toCol}" stroke-width="${isOrganic ? '2.8' : '2.4'}" stroke-opacity="${isOrganic ? '0.88' : '0.72'}" stroke-linecap="round" marker-end="url(#mmArrowHead)" />
+                        ${isOrganic ? `<path class="mm-organic-pulse-path" d="${d}" fill="none" stroke="${toCol}" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.95" />` : ''}
                     </g>`;
             }).join('');
+
+            if (dynamicDefs) dynamicDefs.innerHTML = defsArr.join('');
 
             strokesGroup.innerHTML = mm.strokes.map(st =>
                 `<path d="${escapeHtml(st.d)}" fill="none" stroke="${escapeHtml(st.color || '#0284C7')}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85" />`
@@ -6831,38 +7253,43 @@
         function renderMindMapView() {
             bindMindMapCanvasEvents();
             renderMindMapBoardsBar();
-            updateMindMapDescToggleButton();
+            updateMindMapOrganicButton();
             const nodesLayer = document.getElementById('mindMapNodesLayer');
             if (!nodesLayer) return;
             const mm = ensureProjectMindMap();
-            const descPh = currentLang === 'pt' ? 'Adicionar descrição...' : 'Add description...';
+            const isOrganic = Boolean(mm.organicMode);
+            const connectedSet = getMindMapConnectedNodeSet(mm);
+            const isDark = document.documentElement.classList.contains('dark');
             const moveAria = currentLang === 'pt' ? 'Alça de movimento. Use as setas do teclado para mover.' : 'Move handle. Use arrow keys to move.';
-            const showDescTip = currentLang === 'pt' ? 'Mostrar descrição' : 'Show description';
-            const hideDescTip = currentLang === 'pt' ? 'Ocultar descrição' : 'Hide description';
+            const noteTip = currentLang === 'pt' ? 'Ver / editar descrição flutuante' : 'View / edit floating description';
 
             nodesLayer.innerHTML = mm.nodes.map(node => {
                 const isSel = mindMapSelectedIds.has(node.id) || node.id === mindMapSelectedNodeId || node.id === mindMapConnectSourceId;
-                const col = escapeHtml(node.color || '#0284C7');
+                const rawCol = node.color || '#0284C7';
+                const col = escapeHtml(rawCol);
                 const isTitle = node.type === 'title';
 
                 if (isTitle) {
                     return `
                         <div data-mm-node="${node.id}"
                             onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
-                            style="left:${node.x}px; top:${node.y}px; border-bottom: 3px solid ${col}; background-color: ${hexToRgba(node.color || '#0284C7', 0.09)};"
-                            class="group absolute min-w-[200px] max-w-[420px] px-4 py-2 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 backdrop-blur-xs shadow-xs hover:shadow-md transition-shadow ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
+                            style="left:${node.x}px; top:${node.y}px;"
+                            class="group absolute min-w-[180px] max-w-[480px] px-3 py-2 rounded-xl bg-white/75 dark:bg-slate-900/75 hover:bg-white/95 dark:hover:bg-slate-900/95 backdrop-blur-md border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700/80 transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500 !bg-white dark:!bg-slate-900 shadow-sm' : ''}">
                             ${renderMindMapPortsHtml(node.id)}
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
                                 <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
-                                    class="mm-drag-handle inline-flex items-center justify-center w-4 h-5 leading-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0">
+                                    class="mm-drag-handle opacity-0 group-hover:opacity-100 group-[.mm-selected]:opacity-100 inline-flex items-center justify-center w-3.5 h-6 leading-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity shrink-0">
                                     <i class="fa-solid fa-grip-vertical text-[11px] leading-none"></i>
                                 </button>
-                                <div data-mm-editable="title" contenteditable="true"
-                                    onfocus="handleMindMapEditableFocus(event, '${node.id}')"
-                                    onblur="editMindMapNodeText('${node.id}', this.textContent)"
-                                    onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
-                                    style="color:${col}"
-                                    class="flex-1 font-display font-extrabold text-sm sm:text-base tracking-tight leading-snug outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
+                                <span class="w-1.5 self-stretch min-h-[22px] rounded-full shrink-0" style="background:${col}; box-shadow: 0 0 10px ${hexToRgba(rawCol, 0.45)};"></span>
+                                <div class="flex-1 min-w-0">
+                                    <div data-mm-editable="title" contenteditable="true"
+                                        onfocus="handleMindMapEditableFocus(event, '${node.id}')"
+                                        onblur="editMindMapNodeText('${node.id}', this.textContent)"
+                                        onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+                                        class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white leading-tight outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
+                                    <div class="h-[2.5px] w-full rounded-full mt-1" style="background: linear-gradient(90deg, ${col} 0%, ${hexToRgba(rawCol, 0.28)} 60%, transparent 100%);"></div>
+                                </div>
                                 <button type="button" data-mm-delete="1" onclick="event.stopPropagation(); deleteMindMapNode('${node.id}')" title="Delete title"
                                     class="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
                                     <i class="fa-solid fa-xmark text-[10px]"></i>
@@ -6872,33 +7299,41 @@
                 }
 
                 const hasDesc = Boolean(node.description && String(node.description).trim());
-                const isDescCollapsed = Boolean(node.descCollapsed);
-                const descVisibilityClass = isDescCollapsed
-                    ? 'hidden'
-                    : (hasDesc ? 'block' : 'hidden group-hover:block group-[.mm-selected]:block');
+                const isConnected = connectedSet.has(node.id);
+                const isLiving = isOrganic && isConnected;
+                const cardInlineStyle = isLiving
+                    ? `left:${node.x}px; top:${node.y}px; border-color:${hexToRgba(rawCol, 0.58)}; background:${isDark ? `linear-gradient(135deg, ${hexToRgba(rawCol, 0.24)} 0%, rgba(30,41,59,0.96) 85%)` : `linear-gradient(135deg, ${hexToRgba(rawCol, 0.14)} 0%, rgba(255,255,255,0.98) 85%)`}; box-shadow: 0 8px 22px -6px ${hexToRgba(rawCol, 0.36)}, 0 0 0 1px ${hexToRgba(rawCol, 0.28)};`
+                    : `left:${node.x}px; top:${node.y}px; border-top: 3px solid ${col};`;
 
                 return `
                     <div data-mm-node="${node.id}"
                         onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
-                        style="left:${node.x}px; top:${node.y}px; border-top: 3px solid ${col};"
-                        class="group absolute w-[220px] sm:w-[236px] px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-shadow ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
+                        onmouseenter="onMindMapNodeHoverEnter('${node.id}')"
+                        onmouseleave="onMindMapNodeHoverLeave('${node.id}')"
+                        style="${cardInlineStyle}"
+                        class="group absolute w-[216px] sm:w-[232px] px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
                         ${renderMindMapPortsHtml(node.id)}
                         <div class="flex items-start justify-between gap-1.5">
                             <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
                                 class="mm-drag-handle inline-flex items-center justify-center w-4 h-[17px] leading-none text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-300 shrink-0">
                                 <i class="fa-solid fa-grip-vertical text-[10px] leading-none"></i>
                             </button>
+                            ${isLiving ? `
+                                <span class="relative inline-flex items-center justify-center w-2.5 h-[17px] shrink-0">
+                                    <span class="mm-living-dot-halo absolute w-2.5 h-2.5 rounded-full" style="background:${col}"></span>
+                                    <span class="relative w-1.5 h-1.5 rounded-full" style="background:${col}"></span>
+                                </span>` : ''}
                             <div data-mm-editable="title" contenteditable="true"
                                 onfocus="handleMindMapEditableFocus(event, '${node.id}')"
                                 onblur="editMindMapNodeText('${node.id}', this.textContent)"
-                                onkeydown="if(event.key==='Enter'){event.preventDefault(); expandMindMapNodeDescAndFocus('${node.id}');}"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); openMindMapFloatingDesc('${node.id}', true);}"
                                 class="flex-1 text-xs font-display font-bold text-slate-800 dark:text-slate-100 leading-snug outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
                             <div class="flex items-center gap-0.5 shrink-0">
-                                <button type="button" data-mm-toggle-desc="1" onclick="toggleMindMapNodeDesc('${node.id}', event)"
-                                    title="${isDescCollapsed ? showDescTip : hideDescTip}"
-                                    aria-expanded="${!isDescCollapsed}"
-                                    class="${hasDesc ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover:opacity-75 hover:!opacity-100'} w-4 h-[17px] rounded-md ${isDescCollapsed && hasDesc ? 'wd-theme-soft' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'} flex items-center justify-center transition cursor-pointer shrink-0">
-                                    <i class="fa-solid ${isDescCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'} text-[9px] leading-none"></i>
+                                <button type="button" data-mm-toggle-desc="1" onclick="openMindMapFloatingDesc('${node.id}', true, event)"
+                                    title="${noteTip}"
+                                    style="${hasDesc ? `background-color:${hexToRgba(rawCol, 0.16)};color:${col};` : ''}"
+                                    class="${hasDesc ? 'opacity-100' : 'opacity-0 group-hover:opacity-80 hover:!opacity-100'} w-5 h-[17px] rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer shrink-0">
+                                    <i class="fa-regular fa-comment-dots text-[10px] leading-none"></i>
                                 </button>
                                 <button type="button" data-mm-delete="1" onclick="event.stopPropagation(); deleteMindMapNode('${node.id}')" title="Delete idea"
                                     class="opacity-0 group-hover:opacity-100 w-4 h-[17px] rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
@@ -6906,15 +7341,13 @@
                                 </button>
                             </div>
                         </div>
-                        <div data-mm-editable="desc" contenteditable="true" data-placeholder="${descPh}"
-                            onfocus="handleMindMapEditableFocus(event, '${node.id}')"
-                            onblur="editMindMapNodeDesc('${node.id}', this.innerText); renderMindMapSvgOnly();"
-                            oninput="renderMindMapSvgOnly()"
-                            class="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/70 text-[11px] text-slate-500 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words outline-none cursor-text select-text ${descVisibilityClass}">${escapeHtml(node.description || '')}</div>
                     </div>`;
             }).join('');
 
             renderMindMapNodesSelection();
+            if (mmFloatingDescNodeId) {
+                requestAnimationFrame(() => positionMindMapFloatingDesc(mmFloatingDescNodeId));
+            }
             // Render edges after nodes are in DOM so real widths/heights are used for smart anchor points
             requestAnimationFrame(() => renderMindMapSvgOnly());
         }
@@ -10049,6 +10482,400 @@ ${assistantReply}`;
                 }
             });
         })();
+
+        // ============================================================================
+        // WORLDAILY GUIDED PRESENTATION TOUR (Take a Tour)
+        // ============================================================================
+        let wdTourActive = false;
+        let wdTourStepIndex = 0;
+        let wdTourOriginView = 'projects';
+
+        function getWorldailyTourSteps() {
+            const isPt = currentLang === 'pt';
+            return [
+                {
+                    view: 'projects',
+                    targetSelector: '#view-projects .flex-1.min-w-0',
+                    fallbackSelector: '#view-projects',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-shapes',
+                    title: isPt ? 'Projects & Daily Hub — Sua Central' : 'Projects & Daily Hub — Your Home Base',
+                    body: isPt
+                        ? 'Gerencie projetos de negócio e planos pessoais em espaços dedicados. Cada workspace possui ícone, abas ativas e cor própria que transforma todo o tema visual do aplicativo com animação suave.'
+                        : 'Manage business projects and personal daily routines in dedicated workspaces. Each workspace has its own icon, enabled views, and custom accent color that themes the entire app.',
+                    highlights: isPt
+                        ? ['Projetos & Rotina Pessoal', 'Cores & Ícones Customizados', 'Progresso em Tempo Real']
+                        : ['Projects & Personal Plans', 'Custom Colors & Icons', 'Live Progress Cards']
+                },
+                {
+                    view: 'projects',
+                    targetSelector: '#forumPostsFeed',
+                    fallbackSelector: '#view-projects',
+                    placement: 'left',
+                    icon: 'fa-regular fa-comments',
+                    title: isPt ? 'Fórum do Time & Chat Global' : 'Team Forum & Global Chat',
+                    body: isPt
+                        ? 'Publique atualizações, decisões ou dúvidas vinculadas a um projeto específico ou para toda a equipe. Comentários e tópicos sincronizam instantaneamente na nuvem.'
+                        : 'Post updates, decisions, or questions linked to a specific project or shared across the team. Posts and comment threads sync live in the cloud.',
+                    highlights: isPt
+                        ? ['Filtro por Projeto', 'Threads de Comentários', 'Sync Instantâneo']
+                        : ['Filter by Project', 'Comment Threads', 'Real-Time Cloud Sync']
+                },
+                {
+                    view: 'projects',
+                    targetSelector: '#appSidebar',
+                    fallbackSelector: 'header',
+                    placement: 'right',
+                    icon: 'fa-solid fa-compass',
+                    title: isPt ? 'Navegação Lateral & Filtro de Equipe' : 'Smart Sidebar & Team Filtering',
+                    body: isPt
+                        ? 'Alterne rapidamente entre projetos no seletor superior, navegue pelas visões de planejamento e estratégia, filtre tarefas por membro da equipe e acompanhe sua conta sincronizada.'
+                        : 'Quickly switch active workspaces at the top, jump between planning and strategy views, filter deliverables by team member, and monitor cloud sync.',
+                    highlights: isPt
+                        ? ['Troca Rápida de Projeto', 'Filtro por Membro', 'Expansão Inteligente']
+                        : ['Quick Project Switcher', 'Member Workload Filter', 'Hover-Expand Rail']
+                },
+                {
+                    view: 'grid',
+                    targetSelector: '#view-grid',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-list-ul',
+                    title: isPt ? 'Executive List — Planilha Executiva' : 'Executive List — Inline Spreadsheet',
+                    body: isPt
+                        ? 'Edite títulos, responsáveis, etapas (stages), status, prioridades, datas e tags coloridas diretamente na tabela — ou abra qualquer entregável para checklists de subtarefas e notas.'
+                        : 'Edit task titles, assignees, stages, statuses, priorities, dates, and custom color tags right inline — or click any deliverable for subtask checklists and notes.',
+                    highlights: isPt
+                        ? ['Edição Inline Rápida', 'Subtarefas & Progresso', 'Tag Studio Colorido']
+                        : ['Fast Inline Editing', 'Subtask Checklists', 'Custom Tag Studio']
+                },
+                {
+                    view: 'board',
+                    targetSelector: '#view-board',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-table-columns',
+                    title: isPt ? 'Kanban Board — Fluxo Visual Ágil' : 'Kanban Board — Agile Visual Workflow',
+                    body: isPt
+                        ? 'Organize suas entregas em colunas 100% personalizáveis: crie novas etapas, renomeie com 1 clique, altere cores, reordene colunas e arraste cartões entre fases.'
+                        : 'Move deliverables across 100% customizable columns: add new stages, rename inline, cycle stage colors, reorder columns, and drag cards effortlessly.',
+                    highlights: isPt
+                        ? ['Etapas Customizáveis', 'Drag & Drop Fluido', 'Cores por Coluna']
+                        : ['Customizable Stages', 'Smooth Drag & Drop', 'Stage Color Dots']
+                },
+                {
+                    view: 'calendar',
+                    targetSelector: '#view-calendar',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-regular fa-calendar',
+                    title: isPt ? 'Schedule & Google Calendar' : 'Schedule & Google Calendar Sync',
+                    body: isPt
+                        ? 'Visualize prazos no calendário mensal, arraste tarefas sem data direto para qualquer dia e conecte cada projeto a uma agenda dedicada do Google Calendar.'
+                        : 'Track deadlines on a monthly calendar, drag unscheduled tasks onto any day, and link each project to its own Google Calendar.',
+                    highlights: isPt
+                        ? ['Arrastar para Agendar', 'Google Calendar por Projeto', 'Visão Mensal Clara']
+                        : ['Drag-to-Schedule', 'Per-Project Google Calendar', 'Monthly Overview']
+                },
+                {
+                    view: 'gantt',
+                    targetSelector: '#view-gantt',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-bars-staggered',
+                    title: isPt ? 'Gantt Chart — Cronograma Executivo' : 'Gantt Chart — Interactive Timeline',
+                    body: isPt
+                        ? 'Acompanhe o início, término e duração das entregas em linha do tempo por Dia, Semana ou Mês, agrupando por etapa ou status de execução.'
+                        : 'Track start dates, finish dates, and task durations across Day, Week, or Month scales, grouped by Kanban stage or execution status.',
+                    highlights: isPt
+                        ? ['Escalas Dia / Semana / Mês', 'Linha do Dia Atual', 'Agrupamento Dinâmico']
+                        : ['Day / Week / Month Zoom', 'Live Today Marker', 'Stage & Status Grouping']
+                },
+                {
+                    view: 'charts',
+                    targetSelector: '#view-charts',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-chart-pie',
+                    title: isPt ? 'Insights & Metrics — Indicadores' : 'Insights & Metrics — Live Analytics',
+                    body: isPt
+                        ? 'Tome decisões com 4 gráficos automáticos: distribuição de status, volume por prioridade, tarefas por etapa do Kanban e carga de trabalho por membro.'
+                        : 'Make data-backed decisions with 4 live charts: execution status breakdown, priority volume, tasks per stage, and team member workload.',
+                    highlights: isPt
+                        ? ['4 Gráficos Dinâmicos', 'Carga por Membro', 'Gargalos por Etapa']
+                        : ['4 Real-Time Charts', 'Team Workload Balance', 'Stage Bottlenecks']
+                },
+                {
+                    view: 'bmc',
+                    targetSelector: '#view-bmc',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-table-cells-large',
+                    title: isPt ? 'Business Model Canvas — 9 Blocos' : 'Business Model Canvas — 9 Strategic Blocks',
+                    body: isPt
+                        ? 'Estruture todo o modelo de negócio em uma tela: Parcerias, Atividades, Proposta de Valor, Relacionamento, Segmentos, Recursos, Canais, Custos e Receitas com cartões coloridos.'
+                        : 'Map your entire business model on one canvas: Partners, Activities, Value Proposition, Relationships, Segments, Resources, Channels, Costs, and Revenue.',
+                    highlights: isPt
+                        ? ['9 Blocos Clássicos', 'Post-its em 5 Cores', 'Edição Direta']
+                        : ['Classic 9-Block Layout', '5 Card Colors', 'Instant Inline Editing']
+                },
+                {
+                    view: 'mindmap',
+                    targetSelector: '#view-mindmap',
+                    fallbackSelector: 'main',
+                    placement: 'bottom-right-float',
+                    icon: 'fa-solid fa-diagram-project',
+                    title: isPt ? 'Strategy Mind Map — Fluxos Vivos' : 'Strategy Mind Map — Living Flows',
+                    body: isPt
+                        ? 'Crie múltiplos quadros de fluxo, títulos de seção, conexões rápidas pelas bolinhas laterais, descrições flutuantes, alinhamento magnético, seleção em grupo (⌘/Ctrl+Clique) e o Modo Cores Vivas de Organismo!'
+                        : 'Build multiple flow boards with section titles, quick side-port connections, floating descriptions, magnetic alignment, ⌘/Ctrl+Click group move, and Living Organism Colors!',
+                    highlights: isPt
+                        ? ['Múltiplos Quadros', 'Cores Vivas de Organismo', 'Descrição Flutuante']
+                        : ['Multi-Board Flows', 'Living Organism Colors', 'Floating Descriptions']
+                },
+                {
+                    view: 'projects',
+                    targetSelector: '#geminiFloatingFab',
+                    fallbackSelector: 'header',
+                    placement: 'top-left-of-target',
+                    icon: 'fa-solid fa-wand-magic-sparkles',
+                    title: isPt ? 'Worldaily Gemini Agent — IA Autônoma' : 'Worldaily Gemini Agent — Autonomous AI',
+                    body: isPt
+                        ? 'Clique no orbe luminoso para abrir o Gemini Agent: ele analisa seu projeto, faz benchmarks de mercado e executa ações ao vivo criando tarefas, cartões no BMC e árvores no Mapa Mental!'
+                        : 'Click the glowing orb to launch Gemini Agent: it analyzes your workspace, runs market benchmarks, and executes live actions across Tasks, BMC, and Mind Map!',
+                    highlights: isPt
+                        ? ['Operador Autônomo ao Vivo', 'Benchmark de Mercado', 'Análise de Prazos']
+                        : ['Live Workspace Operator', 'Market Benchmarks', 'Smart Deadline Review']
+                }
+            ];
+        }
+
+        function startWorldailyTour() {
+            const dlg = document.getElementById('worldailyTourDialog');
+            if (!dlg) return;
+            wdTourOriginView = currentView || 'projects';
+            wdTourStepIndex = 0;
+            wdTourActive = true;
+
+            // Temporarily unhide navigation pills so all views can be showcased smoothly
+            CONFIGURABLE_PROJECT_VIEWS.forEach(v => {
+                document.getElementById(`pill-${v.id}`)?.classList.remove('hidden');
+            });
+
+            if (typeof dlg.showPopover === 'function') {
+                try {
+                    if (!dlg.matches(':popover-open')) dlg.showPopover();
+                } catch (e) {
+                    dlg.setAttribute('open', '');
+                }
+            } else {
+                dlg.setAttribute('open', '');
+            }
+
+            renderWorldailyTourStep(true);
+        }
+
+        function endWorldailyTour() {
+            const dlg = document.getElementById('worldailyTourDialog');
+            const spot = document.getElementById('worldailyTourSpotlight');
+            const wasActive = wdTourActive;
+            wdTourActive = false;
+
+            if (spot) {
+                spot.classList.add('opacity-0');
+                setTimeout(() => { if (!wdTourActive) spot.classList.add('hidden'); }, 200);
+            }
+            if (dlg) {
+                try {
+                    if (typeof dlg.hidePopover === 'function' && dlg.matches(':popover-open')) {
+                        dlg.hidePopover();
+                    }
+                } catch (e) {}
+                dlg.removeAttribute('open');
+            }
+
+            if (wasActive) {
+                applyActiveProjectEnabledViews();
+                const enabled = getProjectEnabledViews(plannerData);
+                const restoreView = (wdTourOriginView === 'projects' || enabled.includes(wdTourOriginView))
+                    ? wdTourOriginView
+                    : 'projects';
+                switchView(restoreView);
+                document.getElementById('takeTourBtn')?.focus();
+            }
+        }
+
+        function nextWorldailyTourStep() {
+            const steps = getWorldailyTourSteps();
+            if (wdTourStepIndex >= steps.length - 1) {
+                endWorldailyTour();
+                return;
+            }
+            wdTourStepIndex++;
+            renderWorldailyTourStep(true);
+        }
+
+        function prevWorldailyTourStep() {
+            if (wdTourStepIndex <= 0) return;
+            wdTourStepIndex--;
+            renderWorldailyTourStep(true);
+        }
+
+        function goToWorldailyTourStep(idx) {
+            const steps = getWorldailyTourSteps();
+            if (idx < 0 || idx >= steps.length) return;
+            wdTourStepIndex = idx;
+            renderWorldailyTourStep(true);
+        }
+
+        function positionWorldailyTourElements(step) {
+            const dlg = document.getElementById('worldailyTourDialog');
+            const spot = document.getElementById('worldailyTourSpotlight');
+            if (!dlg || !spot || !wdTourActive) return;
+
+            let targetEl = document.querySelector(step.targetSelector);
+            if (!targetEl || targetEl.offsetWidth === 0 || targetEl.offsetHeight === 0) {
+                targetEl = document.querySelector(step.fallbackSelector) || document.querySelector('main');
+            }
+
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const pad = 6;
+
+            if (targetEl) {
+                const r = targetEl.getBoundingClientRect();
+                const sx = Math.max(4, r.left - pad);
+                const sy = Math.max(4, r.top - pad);
+                const sw = Math.min(vw - sx - 4, r.width + pad * 2);
+                const sh = Math.min(vh - sy - 4, r.height + pad * 2);
+                spot.style.left = `${Math.round(sx)}px`;
+                spot.style.top = `${Math.round(sy)}px`;
+                spot.style.width = `${Math.round(sw)}px`;
+                spot.style.height = `${Math.round(sh)}px`;
+                spot.classList.remove('hidden', 'opacity-0');
+            }
+
+            const cardW = dlg.offsetWidth || (vw < 640 ? 340 : 392);
+            const cardH = dlg.offsetHeight || 268;
+            let left = vw - cardW - 24;
+            let top = vh - cardH - 24;
+
+            if (targetEl && vw >= 768) {
+                const r = targetEl.getBoundingClientRect();
+                if (step.placement === 'right') {
+                    left = Math.min(vw - cardW - 20, r.right + 20);
+                    top = Math.max(76, Math.min(vh - cardH - 20, r.top + 24));
+                } else if (step.placement === 'left') {
+                    left = Math.max(20, r.left - cardW - 20);
+                    top = Math.max(76, Math.min(vh - cardH - 20, r.top + 16));
+                } else if (step.placement === 'top-left-of-target') {
+                    left = Math.max(20, Math.min(vw - cardW - 20, r.left - cardW - 18));
+                    top = Math.max(76, Math.min(vh - cardH - 20, r.bottom - cardH));
+                } else {
+                    // Floating presentation card tucked neatly at bottom-right without blocking main content
+                    left = vw - cardW - 28;
+                    top = vh - cardH - 28;
+                }
+            } else {
+                left = Math.max(12, Math.round((vw - cardW) / 2));
+                top = Math.max(68, vh - cardH - 16);
+            }
+
+            dlg.style.left = `${Math.round(left)}px`;
+            dlg.style.top = `${Math.round(top)}px`;
+        }
+
+        function renderWorldailyTourStep(moveFocus = false) {
+            if (!wdTourActive) return;
+            const steps = getWorldailyTourSteps();
+            const step = steps[wdTourStepIndex];
+            if (!step) return;
+            const isPt = currentLang === 'pt';
+
+            if (step.view && currentView !== step.view) {
+                switchView(step.view);
+            }
+
+            const total = steps.length;
+            const pct = Math.round(((wdTourStepIndex + 1) / total) * 100);
+            const progEl = document.getElementById('worldailyTourProgressBar');
+            const iconEl = document.getElementById('worldailyTourIcon');
+            const counterEl = document.getElementById('worldailyTourStepCounter');
+            const titleEl = document.getElementById('worldailyTourTitle');
+            const bodyEl = document.getElementById('worldailyTourBody');
+            const hlEl = document.getElementById('worldailyTourHighlights');
+            const dotsEl = document.getElementById('worldailyTourDots');
+            const prevBtn = document.getElementById('worldailyTourPrevBtn');
+            const nextLabel = document.getElementById('worldailyTourNextLabel');
+            const nextIcon = document.getElementById('worldailyTourNextIcon');
+            const nextBtn = document.getElementById('worldailyTourNextBtn');
+
+            if (progEl) progEl.style.width = `${pct}%`;
+            if (iconEl) iconEl.className = `${step.icon} text-xs`;
+            if (counterEl) counterEl.textContent = isPt ? `Etapa ${wdTourStepIndex + 1} de ${total}` : `Step ${wdTourStepIndex + 1} of ${total}`;
+            if (titleEl) titleEl.textContent = step.title;
+            if (bodyEl) bodyEl.textContent = step.body;
+
+            if (hlEl) {
+                hlEl.innerHTML = (step.highlights || []).map(h =>
+                    `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[10px] font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-check wd-theme-text text-[8px]"></i>
+                        <span>${escapeHtml(h)}</span>
+                    </span>`
+                ).join('');
+            }
+
+            if (dotsEl) {
+                dotsEl.innerHTML = steps.map((_, idx) => {
+                    const active = idx === wdTourStepIndex;
+                    return `<button type="button" onclick="goToWorldailyTourStep(${idx})" aria-label="Step ${idx + 1}"
+                        class="h-1.5 rounded-full transition-all cursor-pointer ${active ? 'w-4 wd-theme-bg' : 'w-1.5 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'}"></button>`;
+                }).join('');
+            }
+
+            if (prevBtn) {
+                prevBtn.textContent = isPt ? 'Anterior' : 'Back';
+                prevBtn.classList.toggle('hidden', wdTourStepIndex === 0);
+            }
+
+            const isLast = wdTourStepIndex === total - 1;
+            if (nextLabel) {
+                nextLabel.textContent = isLast
+                    ? (isPt ? 'Concluir Tour' : 'Finish Tour')
+                    : (isPt ? 'Próximo' : 'Next');
+            }
+            if (nextIcon) {
+                nextIcon.className = isLast ? 'fa-solid fa-check text-[10px]' : 'fa-solid fa-arrow-right text-[10px]';
+            }
+
+            requestAnimationFrame(() => {
+                positionWorldailyTourElements(step);
+                if (moveFocus && nextBtn) {
+                    nextBtn.focus({ preventScroll: true });
+                }
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (wdTourActive) {
+                const steps = getWorldailyTourSteps();
+                if (steps[wdTourStepIndex]) positionWorldailyTourElements(steps[wdTourStepIndex]);
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (!wdTourActive) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                endWorldailyTour();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                nextWorldailyTourStep();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevWorldailyTourStep();
+            }
+        });
     </script>
 </body>
 </html>
