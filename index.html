@@ -7270,29 +7270,26 @@
                 const isTitle = node.type === 'title';
 
                 if (isTitle) {
+                    const titlePal = computeProjectAccentPalette(rawCol);
                     return `
                         <div data-mm-node="${node.id}"
                             onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
-                            style="left:${node.x}px; top:${node.y}px;"
-                            class="group absolute min-w-[180px] max-w-[480px] px-3 py-2 rounded-xl bg-white/75 dark:bg-slate-900/75 hover:bg-white/95 dark:hover:bg-slate-900/95 backdrop-blur-md border border-transparent hover:border-slate-200/80 dark:hover:border-slate-700/80 transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500 !bg-white dark:!bg-slate-900 shadow-sm' : ''}">
+                            style="left:${node.x}px; top:${node.y}px; background: linear-gradient(135deg, ${titlePal.primary} 0%, ${titlePal.secondary} 100%); box-shadow: 0 8px 20px -6px ${hexToRgba(titlePal.primary, 0.45)};"
+                            class="group absolute min-w-[216px] sm:min-w-[232px] max-w-[380px] px-3 py-2.5 rounded-2xl border border-white/20 text-white transition-all hover:shadow-lg ${isSel ? 'mm-selected ring-2 ring-offset-2 ring-sky-500 dark:ring-offset-slate-900' : ''}">
                             ${renderMindMapPortsHtml(node.id)}
-                            <div class="flex items-center gap-2.5">
+                            <div class="flex items-center justify-between gap-1.5">
                                 <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
-                                    class="mm-drag-handle opacity-0 group-hover:opacity-100 group-[.mm-selected]:opacity-100 inline-flex items-center justify-center w-3.5 h-6 leading-none text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-opacity shrink-0">
-                                    <i class="fa-solid fa-grip-vertical text-[11px] leading-none"></i>
+                                    class="mm-drag-handle inline-flex items-center justify-center w-4 h-[18px] leading-none text-white/55 hover:text-white transition-colors shrink-0">
+                                    <i class="fa-solid fa-grip-vertical text-[10px] leading-none"></i>
                                 </button>
-                                <span class="w-1.5 self-stretch min-h-[22px] rounded-full shrink-0" style="background:${col}; box-shadow: 0 0 10px ${hexToRgba(rawCol, 0.45)};"></span>
-                                <div class="flex-1 min-w-0">
-                                    <div data-mm-editable="title" contenteditable="true"
-                                        onfocus="handleMindMapEditableFocus(event, '${node.id}')"
-                                        onblur="editMindMapNodeText('${node.id}', this.textContent)"
-                                        onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
-                                        class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white leading-tight outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
-                                    <div class="h-[2.5px] w-full rounded-full mt-1" style="background: linear-gradient(90deg, ${col} 0%, ${hexToRgba(rawCol, 0.28)} 60%, transparent 100%);"></div>
-                                </div>
+                                <div data-mm-editable="title" contenteditable="true"
+                                    onfocus="handleMindMapEditableFocus(event, '${node.id}')"
+                                    onblur="editMindMapNodeText('${node.id}', this.textContent)"
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+                                    class="flex-1 font-display font-bold text-xs sm:text-[13px] tracking-wide text-center text-white leading-snug outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
                                 <button type="button" data-mm-delete="1" onclick="event.stopPropagation(); deleteMindMapNode('${node.id}')" title="Delete title"
-                                    class="opacity-0 group-hover:opacity-100 w-5 h-5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
-                                    <i class="fa-solid fa-xmark text-[10px]"></i>
+                                    class="opacity-0 group-hover:opacity-100 w-4 h-[18px] rounded-md text-white/70 hover:text-white hover:bg-white/20 flex items-center justify-center transition cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-xmark text-[10px] leading-none"></i>
                                 </button>
                             </div>
                         </div>`;
