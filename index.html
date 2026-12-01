@@ -1425,6 +1425,11 @@
                                     <i class="fa-solid fa-sitemap wd-theme-text text-[10px]"></i>
                                     <span>Auto-Layout</span>
                                 </button>
+                                <button type="button" id="mmToggleAllDescBtn" onclick="toggleAllMindMapDescriptions()" title="Collapse or expand all idea descriptions"
+                                    class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                                    <i id="mmToggleAllDescIcon" class="fa-solid fa-angles-up wd-theme-text text-[10px]"></i>
+                                    <span id="mmToggleAllDescLabel" data-i18n="mm_collapse_desc">Hide Desc.</span>
+                                </button>
                             </div>
                         </div>
 
@@ -1464,8 +1469,11 @@
                             <!-- HTML Layer: Draggable Mind Map Nodes -->
                             <div id="mindMapNodesLayer" class="absolute inset-0 w-full h-full"></div>
                             <!-- Subtle Hint Pill -->
-                            <div class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 pointer-events-none backdrop-blur-xs z-20">
-                                <span data-i18n="mm_hint">Drag handle to move (snaps to guides) • Pull side dots to connect • Shift+Click or drag box to multi-select &amp; align</span>
+                            <div class="absolute bottom-3 left-3 flex items-center gap-2 pointer-events-none z-20">
+                                <div id="mmSelectionCountBadge" class="hidden px-2.5 py-1.5 rounded-xl wd-theme-btn text-white text-[10px] font-bold shadow-xs"></div>
+                                <div class="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 backdrop-blur-xs">
+                                    <span data-i18n="mm_hint">Drag handle to move • Pull side dots to connect • ⌘/Ctrl+Click or drag box to multi-select &amp; move together</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -2373,9 +2381,11 @@
                 mm_add_child: 'Add Branch',
                 mm_align_h: 'Align H',
                 mm_align_v: 'Align V',
+                mm_collapse_desc: 'Hide Desc.',
+                mm_expand_desc: 'Show Desc.',
                 mm_undo_draw: 'Undo',
                 mm_clear_draw: 'Clear Ink',
-                mm_hint: 'Drag handle to move (snaps to guides) • Pull side dots to connect • Shift+Click or drag box to multi-select & align',
+                mm_hint: 'Drag handle to move • Pull side dots to connect • ⌘/Ctrl+Click or drag box to multi-select & move together',
                 forum_title: 'Team Forum & Global Chat',
                 forum_sub: 'Create topic posts, share updates & discuss across projects',
                 forum_title_ph: 'Post title or topic...',
@@ -2587,9 +2597,11 @@
                 mm_add_child: 'Ramificar',
                 mm_align_h: 'Alinhar H',
                 mm_align_v: 'Alinhar V',
+                mm_collapse_desc: 'Ocultar Desc.',
+                mm_expand_desc: 'Mostrar Desc.',
                 mm_undo_draw: 'Desfazer',
                 mm_clear_draw: 'Limpar Traços',
-                mm_hint: 'Arraste para mover (alinhamento magnético) • Puxe as bolinhas laterais para conectar • Shift+Clique ou caixa de seleção para alinhar vários',
+                mm_hint: 'Arraste para mover • Puxe as bolinhas laterais para conectar • ⌘/Ctrl+Clique ou arraste caixa para selecionar e mover vários juntos',
                 forum_title: 'Fórum do Time & Chat Global',
                 forum_sub: 'Crie tópicos sobre os projetos, compartilhe novidades e comente em equipe',
                 forum_title_ph: 'Título do post ou assunto...',
@@ -6187,6 +6199,65 @@
             }
         }
 
+        function toggleMindMapNodeDesc(nodeId, ev) {
+            if (ev) {
+                ev.stopPropagation();
+                ev.preventDefault();
+            }
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node || node.type === 'title') return;
+            node.descCollapsed = !node.descCollapsed;
+            const willFocusEmpty = !node.descCollapsed && !(node.description && String(node.description).trim());
+            saveDataState('');
+            if (willFocusEmpty) {
+                requestAnimationFrame(() => {
+                    const descEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="desc"]`);
+                    if (descEl) descEl.focus();
+                });
+            }
+        }
+
+        function expandMindMapNodeDescAndFocus(nodeId) {
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node || node.type === 'title') return;
+            if (node.descCollapsed) {
+                node.descCollapsed = false;
+                saveDataState('');
+            }
+            requestAnimationFrame(() => {
+                const descEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="desc"]`);
+                if (descEl) descEl.focus();
+            });
+        }
+
+        function toggleAllMindMapDescriptions() {
+            const mm = ensureProjectMindMap();
+            const ideaNodes = (mm.nodes || []).filter(n => n.type !== 'title');
+            if (ideaNodes.length === 0) return;
+            const withDesc = ideaNodes.filter(n => n.description && String(n.description).trim());
+            const pool = withDesc.length > 0 ? withDesc : ideaNodes;
+            const anyExpanded = pool.some(n => !n.descCollapsed);
+            ideaNodes.forEach(n => { n.descCollapsed = anyExpanded; });
+            saveDataState('');
+        }
+
+        function updateMindMapDescToggleButton() {
+            const btn = document.getElementById('mmToggleAllDescBtn');
+            const icon = document.getElementById('mmToggleAllDescIcon');
+            const label = document.getElementById('mmToggleAllDescLabel');
+            if (!btn || !icon || !label) return;
+            const mm = ensureProjectMindMap();
+            const ideaNodes = (mm.nodes || []).filter(n => n.type !== 'title');
+            const withDesc = ideaNodes.filter(n => n.description && String(n.description).trim());
+            const pool = withDesc.length > 0 ? withDesc : ideaNodes;
+            const anyExpanded = pool.length === 0 || pool.some(n => !n.descCollapsed);
+            icon.className = `fa-solid ${anyExpanded ? 'fa-angles-up' : 'fa-angles-down'} wd-theme-text text-[10px]`;
+            label.setAttribute('data-i18n', anyExpanded ? 'mm_collapse_desc' : 'mm_expand_desc');
+            label.textContent = t(anyExpanded ? 'mm_collapse_desc' : 'mm_expand_desc');
+        }
+
         function undoMindMapStroke() {
             const mm = ensureProjectMindMap();
             if (mm.strokes.length === 0) return;
@@ -6226,15 +6297,24 @@
             const maxW = vp ? vp.clientWidth - 160 : 1200;
             const maxH = vp ? vp.clientHeight - 60 : 700;
             const [dx, dy, dirLabel] = dirs[e.key];
-            node.x = Math.max(12, Math.min(maxW, node.x + dx));
-            node.y = Math.max(12, Math.min(maxH, node.y + dy));
-            const el = document.querySelector(`[data-mm-node="${node.id}"]`);
-            if (el) {
-                el.style.left = node.x + 'px';
-                el.style.top = node.y + 'px';
-            }
+            const movingIds = (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId))
+                ? [...mindMapSelectedIds]
+                : [nodeId];
+            movingIds.forEach(id => {
+                const item = mm.nodes.find(n => n.id === id);
+                if (!item) return;
+                item.x = Math.max(12, Math.min(maxW, item.x + dx));
+                item.y = Math.max(12, Math.min(maxH, item.y + dy));
+                const el = document.querySelector(`[data-mm-node="${item.id}"]`);
+                if (el) {
+                    el.style.left = item.x + 'px';
+                    el.style.top = item.y + 'px';
+                }
+            });
             renderMindMapSvgOnly();
-            announceMindMapMove(`${node.text} ${dirLabel}`);
+            announceMindMapMove(movingIds.length > 1
+                ? `${movingIds.length} ${currentLang === 'pt' ? 'itens' : 'items'} ${dirLabel}`
+                : `${node.text} ${dirLabel}`);
             saveDataState('');
         }
 
@@ -6373,14 +6453,15 @@
                 }
 
                 // Clear selection or start marquee selection box on empty canvas
-                if (!e.shiftKey) {
+                const isAdditive = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
+                if (!isAdditive) {
                     mindMapSelectedNodeId = null;
                     mindMapSelectedIds.clear();
                     mindMapConnectSourceId = null;
                     renderMindMapNodesSelection();
                 }
                 if (mindMapTool === 'select') {
-                    mmMarqueeState = { startX: x, startY: y, Additive: e.shiftKey, baseSet: new Set(mindMapSelectedIds) };
+                    mmMarqueeState = { startX: x, startY: y, Additive: isAdditive, baseSet: new Set(mindMapSelectedIds) };
                     const boxEl = document.getElementById('mindMapMarqueeBox');
                     if (boxEl) {
                         boxEl.style.left = `${x}px`;
@@ -6437,16 +6518,25 @@
                     }
 
                     const snap = computeMagneticSnapAndGuides(mmDragState.node, rawX, rawY, mmDragState.boxW, mmDragState.boxH, mmDragState.movingIds);
-                    const appliedDx = snap.x - primaryOrig.x;
-                    const appliedDy = snap.y - primaryOrig.y;
+                    let appliedDx = snap.x - primaryOrig.x;
+                    let appliedDy = snap.y - primaryOrig.y;
+
+                    // Keep relative group spacing intact when hitting top/left canvas boundaries
+                    let minOrigX = Infinity, minOrigY = Infinity;
+                    mmDragState.origPositions.forEach(pos => {
+                        if (pos.x < minOrigX) minOrigX = pos.x;
+                        if (pos.y < minOrigY) minOrigY = pos.y;
+                    });
+                    if (Number.isFinite(minOrigX)) appliedDx = Math.max(12 - minOrigX, appliedDx);
+                    if (Number.isFinite(minOrigY)) appliedDy = Math.max(12 - minOrigY, appliedDy);
 
                     const mm = ensureProjectMindMap();
                     mmDragState.movingIds.forEach(id => {
                         const n = mm.nodes.find(item => item.id === id);
                         const orig = mmDragState.origPositions.get(id);
                         if (!n || !orig) return;
-                        n.x = Math.max(12, Math.round(orig.x + appliedDx));
-                        n.y = Math.max(12, Math.round(orig.y + appliedDy));
+                        n.x = Math.round(orig.x + appliedDx);
+                        n.y = Math.round(orig.y + appliedDy);
                         const el = document.querySelector(`[data-mm-node="${id}"]`);
                         if (el) {
                             el.style.left = n.x + 'px';
@@ -6511,8 +6601,15 @@
                     if (mmDragState.handleEl) mmDragState.handleEl.classList.remove('dragging');
                     renderMindMapGuides(null, null);
                     const wasMoved = mmDragState.moved;
+                    const toggleOffId = mmDragState.toggleOffOnClickId;
                     mmDragState = null;
-                    if (wasMoved) saveDataState('');
+                    if (wasMoved) {
+                        saveDataState('');
+                    } else if (toggleOffId) {
+                        mindMapSelectedIds.delete(toggleOffId);
+                        mindMapSelectedNodeId = [...mindMapSelectedIds][0] || null;
+                        renderMindMapNodesSelection();
+                    }
                 }
                 if (mmMarqueeState) {
                     mmMarqueeState = null;
@@ -6534,12 +6631,20 @@
             });
         }
 
+        function handleMindMapEditableFocus(e, nodeId) {
+            if (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId)) return;
+            mindMapSelectedNodeId = nodeId;
+            mindMapSelectedIds = new Set([nodeId]);
+            renderMindMapNodesSelection();
+        }
+
         function handleMindMapNodePointerDown(e, nodeId) {
             if (e.button !== undefined && e.button !== 0) return;
             const isPort = e.target.closest('.mm-port');
             const isDeleteBtn = e.target.closest('[data-mm-delete]');
+            const isDescToggleBtn = e.target.closest('[data-mm-toggle-desc]');
             const isEditable = e.target.closest('[data-mm-editable]');
-            if (isPort || isDeleteBtn) return;
+            if (isPort || isDeleteBtn || isDescToggleBtn) return;
 
             e.stopPropagation();
             const mm = ensureProjectMindMap();
@@ -6563,20 +6668,30 @@
                 return;
             }
 
-            // Selection management (supports Shift+Click multi-selection)
-            if (e.shiftKey) {
-                if (mindMapSelectedIds.has(nodeId)) mindMapSelectedIds.delete(nodeId);
-                else mindMapSelectedIds.add(nodeId);
-                mindMapSelectedNodeId = [...mindMapSelectedIds][0] || null;
-                renderMindMapNodesSelection();
-                return;
-            }
+            // Multi-selection management: Command (Mac), Ctrl (Windows/Linux), or Shift + Click
+            const isMultiKey = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
+            let toggleOffOnClickId = null;
 
-            if (!mindMapSelectedIds.has(nodeId)) {
-                mindMapSelectedIds = new Set([nodeId]);
+            if (isMultiKey) {
+                e.preventDefault();
+                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
+                    document.activeElement.blur();
+                }
+                if (mindMapSelectedIds.has(nodeId)) {
+                    // Defer deselection to pointerup if user doesn't drag — allows Cmd+dragging a selected group!
+                    toggleOffOnClickId = nodeId;
+                } else {
+                    mindMapSelectedIds.add(nodeId);
+                    mindMapSelectedNodeId = nodeId;
+                }
+                renderMindMapNodesSelection();
+            } else {
+                if (!mindMapSelectedIds.has(nodeId)) {
+                    mindMapSelectedIds = new Set([nodeId]);
+                }
+                mindMapSelectedNodeId = nodeId;
+                renderMindMapNodesSelection();
             }
-            mindMapSelectedNodeId = nodeId;
-            renderMindMapNodesSelection();
 
             // Sync active color indicator to selected node
             if (node.color) {
@@ -6589,8 +6704,15 @@
                 });
             }
 
-            // If user clicked inside an editable text/description field, let them type naturally without dragging
-            if (isEditable) return;
+            // If user clicked inside an editable field of a single card WITHOUT Cmd/Ctrl/Shift, let them type naturally
+            const isDraggingMultiGroup = mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId);
+            if (isEditable && !isMultiKey && !isDraggingMultiGroup) return;
+            if (isEditable && isDraggingMultiGroup) {
+                e.preventDefault();
+                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
+                    document.activeElement.blur();
+                }
+            }
 
             if (mindMapTool === 'select') {
                 const vp = document.getElementById('mindMapViewport');
@@ -6613,6 +6735,7 @@
                     boxH: box.h,
                     movingIds,
                     origPositions,
+                    toggleOffOnClickId,
                     moved: false
                 };
             }
@@ -6626,6 +6749,18 @@
                 el.classList.toggle('ring-2', isSel);
                 el.classList.toggle('ring-sky-500', isSel);
             });
+            const badge = document.getElementById('mmSelectionCountBadge');
+            if (badge) {
+                const count = mindMapSelectedIds.size;
+                if (count > 1) {
+                    badge.textContent = currentLang === 'pt'
+                        ? `${count} selecionadas — arraste para mover juntas`
+                        : `${count} selected — drag to move together`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
         }
 
         function computeSmartEdgePath(fromBox, toBox) {
@@ -6696,11 +6831,14 @@
         function renderMindMapView() {
             bindMindMapCanvasEvents();
             renderMindMapBoardsBar();
+            updateMindMapDescToggleButton();
             const nodesLayer = document.getElementById('mindMapNodesLayer');
             if (!nodesLayer) return;
             const mm = ensureProjectMindMap();
             const descPh = currentLang === 'pt' ? 'Adicionar descrição...' : 'Add description...';
             const moveAria = currentLang === 'pt' ? 'Alça de movimento. Use as setas do teclado para mover.' : 'Move handle. Use arrow keys to move.';
+            const showDescTip = currentLang === 'pt' ? 'Mostrar descrição' : 'Show description';
+            const hideDescTip = currentLang === 'pt' ? 'Ocultar descrição' : 'Hide description';
 
             nodesLayer.innerHTML = mm.nodes.map(node => {
                 const isSel = mindMapSelectedIds.has(node.id) || node.id === mindMapSelectedNodeId || node.id === mindMapConnectSourceId;
@@ -6720,7 +6858,7 @@
                                     <i class="fa-solid fa-grip-vertical text-[11px] leading-none"></i>
                                 </button>
                                 <div data-mm-editable="title" contenteditable="true"
-                                    onfocus="mindMapSelectedNodeId='${node.id}'; mindMapSelectedIds=new Set(['${node.id}']); renderMindMapNodesSelection();"
+                                    onfocus="handleMindMapEditableFocus(event, '${node.id}')"
                                     onblur="editMindMapNodeText('${node.id}', this.textContent)"
                                     onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
                                     style="color:${col}"
@@ -6734,6 +6872,11 @@
                 }
 
                 const hasDesc = Boolean(node.description && String(node.description).trim());
+                const isDescCollapsed = Boolean(node.descCollapsed);
+                const descVisibilityClass = isDescCollapsed
+                    ? 'hidden'
+                    : (hasDesc ? 'block' : 'hidden group-hover:block group-[.mm-selected]:block');
+
                 return `
                     <div data-mm-node="${node.id}"
                         onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
@@ -6746,23 +6889,32 @@
                                 <i class="fa-solid fa-grip-vertical text-[10px] leading-none"></i>
                             </button>
                             <div data-mm-editable="title" contenteditable="true"
-                                onfocus="mindMapSelectedNodeId='${node.id}'; mindMapSelectedIds=new Set(['${node.id}']); renderMindMapNodesSelection();"
+                                onfocus="handleMindMapEditableFocus(event, '${node.id}')"
                                 onblur="editMindMapNodeText('${node.id}', this.textContent)"
-                                onkeydown="if(event.key==='Enter'){event.preventDefault(); this.closest('[data-mm-node]')?.querySelector('[data-mm-editable=desc]')?.focus();}"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); expandMindMapNodeDescAndFocus('${node.id}');}"
                                 class="flex-1 text-xs font-display font-bold text-slate-800 dark:text-slate-100 leading-snug outline-none break-words cursor-text select-text">${escapeHtml(node.text)}</div>
-                            <button type="button" data-mm-delete="1" onclick="event.stopPropagation(); deleteMindMapNode('${node.id}')" title="Delete idea"
-                                class="opacity-0 group-hover:opacity-100 w-4 h-[17px] rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
-                                <i class="fa-solid fa-xmark text-[10px] leading-none"></i>
-                            </button>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" data-mm-toggle-desc="1" onclick="toggleMindMapNodeDesc('${node.id}', event)"
+                                    title="${isDescCollapsed ? showDescTip : hideDescTip}"
+                                    aria-expanded="${!isDescCollapsed}"
+                                    class="${hasDesc ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover:opacity-75 hover:!opacity-100'} w-4 h-[17px] rounded-md ${isDescCollapsed && hasDesc ? 'wd-theme-soft' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'} flex items-center justify-center transition cursor-pointer shrink-0">
+                                    <i class="fa-solid ${isDescCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'} text-[9px] leading-none"></i>
+                                </button>
+                                <button type="button" data-mm-delete="1" onclick="event.stopPropagation(); deleteMindMapNode('${node.id}')" title="Delete idea"
+                                    class="opacity-0 group-hover:opacity-100 w-4 h-[17px] rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-xmark text-[10px] leading-none"></i>
+                                </button>
+                            </div>
                         </div>
                         <div data-mm-editable="desc" contenteditable="true" data-placeholder="${descPh}"
-                            onfocus="mindMapSelectedNodeId='${node.id}'; mindMapSelectedIds=new Set(['${node.id}']); renderMindMapNodesSelection();"
+                            onfocus="handleMindMapEditableFocus(event, '${node.id}')"
                             onblur="editMindMapNodeDesc('${node.id}', this.innerText); renderMindMapSvgOnly();"
                             oninput="renderMindMapSvgOnly()"
-                            class="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/70 text-[11px] text-slate-500 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words outline-none cursor-text select-text ${hasDesc ? 'block' : 'hidden group-hover:block group-[.mm-selected]:block'}">${escapeHtml(node.description || '')}</div>
+                            class="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/70 text-[11px] text-slate-500 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words outline-none cursor-text select-text ${descVisibilityClass}">${escapeHtml(node.description || '')}</div>
                     </div>`;
             }).join('');
 
+            renderMindMapNodesSelection();
             // Render edges after nodes are in DOM so real widths/heights are used for smart anchor points
             requestAnimationFrame(() => renderMindMapSvgOnly());
         }
