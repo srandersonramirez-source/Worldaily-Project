@@ -208,12 +208,62 @@
         .mm-port-bottom { bottom: -6px; left: calc(50% - 6px); }
         .mm-port-left   { left: -6px; top: calc(50% - 6px); }
         .mm-edge-group {
-            pointer-events: stroke;
+            pointer-events: all;
             cursor: pointer;
         }
         .mm-edge-group:hover .mm-edge-visible {
-            stroke-width: 3.5;
-            stroke-opacity: 0.95;
+            stroke-width: 3.6;
+            stroke-opacity: 1;
+        }
+        .mm-edge-del-badge {
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .mm-edge-group:hover .mm-edge-del-badge {
+            opacity: 1;
+        }
+        /* Strategy Mind Map — Group Enclosure Bubbles */
+        .mm-bubble-handle {
+            cursor: grab;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .mm-bubble-handle:active {
+            cursor: grabbing;
+        }
+        .mm-bubble-resizer {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            border: 2px solid var(--wd-accent);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+            opacity: 0;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            z-index: 15;
+        }
+        html.dark .mm-bubble-resizer {
+            background: #0F172A;
+        }
+        [data-mm-bubble]:hover .mm-bubble-resizer,
+        [data-mm-bubble].mm-bubble-selected .mm-bubble-resizer {
+            opacity: 1;
+        }
+        .mm-bubble-resizer:hover {
+            transform: scale(1.25);
+        }
+        .mm-resizer-nw { top: -6px; left: -6px; cursor: nwse-resize; }
+        .mm-resizer-ne { top: -6px; right: -6px; cursor: nesw-resize; }
+        .mm-resizer-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+        .mm-resizer-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+        #mmUndoBtn[aria-disabled="true"] {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
         [data-mm-editable]:empty::before {
             content: attr(data-placeholder);
@@ -1459,18 +1509,23 @@
                                 <button onclick="setMindMapColor('#475569')" data-mm-color="#475569" class="w-4 h-4 rounded-full bg-slate-600 cursor-pointer"></button>
                             </div>
 
-                            <!-- Add Title / Idea / Branch Actions -->
-                            <button onclick="addMindMapNode(false, 'title')" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer whitespace-nowrap">
+                            <!-- Add Title / Idea / Branch / Group Bubble Actions -->
+                            <button type="button" onclick="addMindMapNode(false, 'title')" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-[11px] font-semibold flex items-center gap-1.5 shadow-2xs transition cursor-pointer whitespace-nowrap">
                                 <i class="fa-solid fa-heading text-[10px]"></i>
                                 <span data-i18n="mm_add_title">Add Title</span>
                             </button>
-                            <button onclick="addMindMapNode(false, 'idea')" class="px-3 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <button type="button" onclick="addMindMapNode(false, 'idea')" class="px-3 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                                 <i class="fa-solid fa-plus text-[10px]"></i>
                                 <span data-i18n="mm_add_node">Add Idea</span>
                             </button>
-                            <button onclick="addMindMapNode(true, 'idea')" id="mmAddChildBtn" class="px-3 py-1.5 rounded-xl wd-theme-soft-border border text-[11px] font-semibold flex items-center gap-1.5 hover:brightness-95 transition cursor-pointer whitespace-nowrap">
+                            <button type="button" onclick="addMindMapNode(true, 'idea')" id="mmAddChildBtn" class="px-3 py-1.5 rounded-xl wd-theme-soft-border border text-[11px] font-semibold flex items-center gap-1.5 hover:brightness-95 transition cursor-pointer whitespace-nowrap">
                                 <i class="fa-solid fa-code-branch text-[10px]"></i>
                                 <span data-i18n="mm_add_child">Add Branch</span>
+                            </button>
+                            <button type="button" onclick="addMindMapBubble()" title="Create an enclosure bubble around selected ideas (or an empty group bubble)"
+                                class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-dashed border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                                <i class="fa-regular fa-object-group wd-theme-text text-[11px]"></i>
+                                <span data-i18n="mm_add_bubble">Add Bubble</span>
                             </button>
 
                             <!-- Alignment & Auto-Layout Tools -->
@@ -1490,7 +1545,7 @@
                                     <i class="fa-solid fa-sitemap wd-theme-text text-[10px]"></i>
                                     <span>Auto-Layout</span>
                                 </button>
-                                <button type="button" id="mmOrganicBtn" onclick="toggleMindMapOrganicMode()" title="Give vivid organism colors &amp; living pulse to every connected idea"
+                                <button type="button" id="mmOrganicBtn" aria-pressed="false" onclick="toggleMindMapOrganicMode()" title="Give vivid living flow animation to connection lines"
                                     class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
                                     <i id="mmOrganicBtnIcon" class="fa-solid fa-dna text-emerald-500 text-[10px]"></i>
                                     <span id="mmOrganicBtnLabel" data-i18n="mm_organic">Living Colors</span>
@@ -1499,71 +1554,102 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 ml-auto">
-                            <button onclick="undoMindMapStroke()" title="Undo last drawing stroke" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <button type="button" id="mmUndoBtn" onclick="undoMindMapAction()" aria-disabled="true" title="Undo last Mind Map action (⌘Z / Ctrl+Z)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
                                 <i class="fa-solid fa-rotate-left text-[10px]"></i>
                                 <span data-i18n="mm_undo_draw" class="hidden sm:inline">Undo</span>
                             </button>
-                            <button onclick="clearMindMapStrokes()" title="Clear drawings" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                            <button type="button" onclick="clearMindMapStrokes()" title="Clear drawings" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer">
                                 <i class="fa-solid fa-eraser text-[10px]"></i>
                                 <span data-i18n="mm_clear_draw" class="hidden sm:inline">Clear Ink</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Interactive Canvas Area -->
-                    <div id="mindMapScrollWrapper" class="flex-1 overflow-auto p-3 sm:p-4 bg-slate-50/50 dark:bg-[#0B0F19]">
-                        <div id="mindMapViewport"
-                            class="relative w-full h-full min-h-[760px] min-w-[1360px] rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0F172A] shadow-xs overflow-hidden"
-                            style="background-image: radial-gradient(rgba(148,163,184,0.28) 1px, transparent 1px); background-size: 20px 20px;">
-                            <div id="mindMapLiveAnnouncer" class="visually-hidden" aria-live="polite"></div>
-                            <!-- SVG Layer: Connections + Alignment Guides + Freehand Drawings -->
-                            <svg id="mindMapSvgLayer" class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-                                <defs>
-                                    <marker id="mmArrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                                        <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="currentColor" opacity="0.7" />
-                                    </marker>
-                                    <g id="mindMapDynamicDefs"></g>
-                                </defs>
-                                <g id="mindMapEdgesGroup"></g>
-                                <g id="mindMapGuidesGroup"></g>
-                                <path id="mindMapLiveEdge" fill="none" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.85"></path>
-                                <g id="mindMapStrokesGroup"></g>
-                                <path id="mindMapLiveStroke" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" opacity="0.9"></path>
-                            </svg>
-                            <!-- Marquee Multi-Selection Box -->
-                            <div id="mindMapMarqueeBox" class="hidden absolute border border-sky-500 bg-sky-500/10 rounded-lg pointer-events-none z-30"></div>
-                            <!-- HTML Layer: Draggable Mind Map Nodes -->
-                            <div id="mindMapNodesLayer" class="absolute inset-0 w-full h-full"></div>
-                            <!-- Floating Idea Description Popover Card -->
-                            <div id="mindMapFloatingDesc"
-                                onmouseenter="onMindMapFloatCardEnter()"
-                                onmouseleave="onMindMapFloatCardLeave()"
-                                onpointerdown="event.stopPropagation()"
-                                class="hidden absolute z-50 w-[268px] sm:w-[292px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/90 shadow-2xl p-3.5">
-                                <div id="mindMapFloatingDescArrow" class="w-2.5 h-2.5 rotate-45 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/90 absolute top-4 -left-[6px] border-l border-b"></div>
-                                <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <span id="mindMapFloatingDescDot" class="w-2 h-2 rounded-full shrink-0 bg-sky-500"></span>
-                                        <span id="mindMapFloatingDescTitle" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 truncate">Idea</span>
+                    <!-- Interactive Zoomable Canvas Area -->
+                    <div class="relative flex-1 flex flex-col overflow-hidden bg-slate-50/50 dark:bg-[#0B0F19]">
+                        <div id="mindMapScrollWrapper" class="flex-1 overflow-auto p-3 sm:p-4">
+                            <div id="mindMapStageSizer" class="relative" style="width: 2800px; height: 1800px;">
+                                <div id="mindMapViewport"
+                                    class="relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0F172A] shadow-xs overflow-hidden"
+                                    style="width: 2800px; height: 1800px; transform-origin: 0 0; background-image: radial-gradient(rgba(148,163,184,0.28) 1px, transparent 1px); background-size: 20px 20px;">
+                                    <div id="mindMapLiveAnnouncer" class="visually-hidden" aria-live="polite"></div>
+                                    <!-- Layer 1: Group Enclosure Bubbles (behind lines & nodes) -->
+                                    <div id="mindMapBubblesLayer" class="absolute inset-0 w-full h-full pointer-events-none z-[5]"></div>
+                                    <!-- Layer 2: SVG Connections + Alignment Guides + Freehand Drawings -->
+                                    <svg id="mindMapSvgLayer" class="absolute inset-0 w-full h-full pointer-events-none z-[10]" xmlns="http://www.w3.org/2000/svg">
+                                        <defs>
+                                            <marker id="mmArrowHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                                                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="currentColor" opacity="0.75" />
+                                            </marker>
+                                            <g id="mindMapDynamicDefs"></g>
+                                        </defs>
+                                        <g id="mindMapEdgesGroup"></g>
+                                        <g id="mindMapGuidesGroup"></g>
+                                        <path id="mindMapLiveEdge" fill="none" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="5 4" opacity="0.85"></path>
+                                        <g id="mindMapStrokesGroup"></g>
+                                        <path id="mindMapLiveStroke" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" opacity="0.9"></path>
+                                    </svg>
+                                    <!-- Layer 3: Draggable Mind Map Nodes (pointer-events-none on wrapper so edges underneath stay clickable!) -->
+                                    <div id="mindMapNodesLayer" class="absolute inset-0 w-full h-full pointer-events-none z-[20]"></div>
+                                    <!-- Layer 4: Marquee Multi-Selection Box -->
+                                    <div id="mindMapMarqueeBox" class="hidden absolute border border-sky-500 bg-sky-500/10 rounded-lg pointer-events-none z-[30]"></div>
+                                    <!-- Layer 5: Floating Idea Description Popover Card -->
+                                    <div id="mindMapFloatingDesc"
+                                        onmouseenter="onMindMapFloatCardEnter()"
+                                        onmouseleave="onMindMapFloatCardLeave()"
+                                        onpointerdown="event.stopPropagation()"
+                                        class="hidden absolute z-50 w-[268px] sm:w-[292px] rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/90 shadow-2xl p-3.5">
+                                        <div id="mindMapFloatingDescArrow" class="w-2.5 h-2.5 rotate-45 bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-700/90 absolute top-4 -left-[6px] border-l border-b"></div>
+                                        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <span id="mindMapFloatingDescDot" class="w-2 h-2 rounded-full shrink-0 bg-sky-500"></span>
+                                                <span id="mindMapFloatingDescTitle" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 truncate">Idea</span>
+                                            </div>
+                                            <button type="button" onclick="closeMindMapFloatingDesc(true)" title="Close"
+                                                class="w-5 h-5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
+                                                <i class="fa-solid fa-xmark text-[10px]"></i>
+                                            </button>
+                                        </div>
+                                        <textarea id="mindMapFloatingDescInput" rows="1"
+                                            oninput="onMindMapFloatingDescInput(this)"
+                                            onfocus="pinMindMapFloatingDesc()"
+                                            onkeydown="if(event.key==='Escape'){event.stopPropagation(); closeMindMapFloatingDesc(true);}"
+                                            placeholder="Add description, context or notes..."
+                                            class="w-full bg-transparent text-xs text-slate-600 dark:text-slate-300 leading-relaxed outline-none resize-none overflow-hidden min-h-[48px] select-text"></textarea>
                                     </div>
-                                    <button type="button" onclick="closeMindMapFloatingDesc(true)" title="Close"
-                                        class="w-5 h-5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer shrink-0">
-                                        <i class="fa-solid fa-xmark text-[10px]"></i>
-                                    </button>
                                 </div>
-                                <textarea id="mindMapFloatingDescInput" rows="1"
-                                    oninput="onMindMapFloatingDescInput(this)"
-                                    onfocus="pinMindMapFloatingDesc()"
-                                    onkeydown="if(event.key==='Escape'){event.stopPropagation(); closeMindMapFloatingDesc(true);}"
-                                    placeholder="Add description, context or notes..."
-                                    class="w-full bg-transparent text-xs text-slate-600 dark:text-slate-300 leading-relaxed outline-none resize-none overflow-hidden min-h-[48px] select-text"></textarea>
                             </div>
-                            <!-- Subtle Hint Pill -->
-                            <div class="absolute bottom-3 left-3 flex items-center gap-2 pointer-events-none z-20">
+                        </div>
+
+                        <!-- Fixed Bottom HUD: Hint Pill (Left) + Zoom Controls (Right) -->
+                        <div class="pointer-events-none absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 z-30">
+                            <div class="flex items-center gap-2">
                                 <div id="mmSelectionCountBadge" class="hidden px-2.5 py-1.5 rounded-xl wd-theme-btn text-white text-[10px] font-bold shadow-xs"></div>
-                                <div class="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 backdrop-blur-xs">
-                                    <span data-i18n="mm_hint">Drag handle to move • Pull side dots to connect • ⌘/Ctrl+Click or drag box to multi-select &amp; move together</span>
+                                <div class="hidden sm:block px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 backdrop-blur-xs shadow-2xs">
+                                    <span data-i18n="mm_hint">Drag to move • Pull side dots to connect (click line to unlink) • + Bubble to group • ⌘/Ctrl+Z to undo</span>
                                 </div>
+                            </div>
+
+                            <!-- Floating Zoom Control Bar -->
+                            <div role="toolbar" aria-label="Canvas zoom controls" class="pointer-events-auto inline-flex items-center gap-0.5 p-1 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-700/80 shadow-lg backdrop-blur-md">
+                                <button type="button" onclick="stepMindMapZoom(-0.1)" aria-label="Zoom out" title="Zoom out (Ctrl/⌘ -)"
+                                    class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs transition cursor-pointer">
+                                    <i class="fa-solid fa-minus text-[10px]"></i>
+                                </button>
+                                <button type="button" id="mmZoomPctBtn" onclick="setMindMapZoom(1)" aria-label="Reset zoom to 100%" title="Reset to 100%"
+                                    class="min-w-[48px] h-7 px-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-display font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer">
+                                    100%
+                                </button>
+                                <button type="button" onclick="stepMindMapZoom(0.1)" aria-label="Zoom in" title="Zoom in (Ctrl/⌘ +)"
+                                    class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs transition cursor-pointer">
+                                    <i class="fa-solid fa-plus text-[10px]"></i>
+                                </button>
+                                <span role="separator" aria-orientation="vertical" class="h-4 border-l border-slate-200 dark:border-slate-700 mx-0.5"></span>
+                                <button type="button" onclick="fitMindMapToScreen()" aria-label="Fit map to screen" title="Fit entire map in view"
+                                    class="h-7 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-semibold wd-theme-text flex items-center gap-1 transition cursor-pointer">
+                                    <i class="fa-solid fa-expand text-[10px]"></i>
+                                    <span data-i18n="mm_zoom_fit">Fit</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -2528,13 +2614,15 @@
                 mm_add_title: 'Add Title',
                 mm_add_node: 'Add Idea',
                 mm_add_child: 'Add Branch',
+                mm_add_bubble: 'Add Bubble',
                 mm_align_h: 'Align H',
                 mm_align_v: 'Align V',
                 mm_organic: 'Living Colors',
+                mm_zoom_fit: 'Fit',
                 take_tour: 'Take a Tour',
                 mm_undo_draw: 'Undo',
                 mm_clear_draw: 'Clear Ink',
-                mm_hint: 'Drag handle to move • Pull side dots to connect • ⌘/Ctrl+Click or drag box to multi-select & move together',
+                mm_hint: 'Drag to move • Pull side dots to connect (click line to unlink) • + Bubble to group • ⌘/Ctrl+Z to undo',
                 forum_title: 'Team Forum & Global Chat',
                 forum_sub: 'Create topic posts, share updates & discuss across projects',
                 forum_title_ph: 'Post title or topic...',
@@ -2744,13 +2832,15 @@
                 mm_add_title: 'Título',
                 mm_add_node: 'Nova Ideia',
                 mm_add_child: 'Ramificar',
+                mm_add_bubble: 'Bolha',
                 mm_align_h: 'Alinhar H',
                 mm_align_v: 'Alinhar V',
                 mm_organic: 'Cores Vivas',
+                mm_zoom_fit: 'Ajustar',
                 take_tour: 'Take a Tour',
                 mm_undo_draw: 'Desfazer',
                 mm_clear_draw: 'Limpar Traços',
-                mm_hint: 'Arraste para mover • Puxe as bolinhas laterais para conectar • ⌘/Ctrl+Clique ou arraste caixa para selecionar e mover vários juntos',
+                mm_hint: 'Arraste para mover • Puxe bolinhas para conectar (clique na linha p/ apagar) • + Bolha p/ agrupar • ⌘/Ctrl+Z desfaz',
                 forum_title: 'Fórum do Time & Chat Global',
                 forum_sub: 'Crie tópicos sobre os projetos, compartilhe novidades e comente em equipe',
                 forum_title_ph: 'Título do post ou assunto...',
@@ -3270,6 +3360,8 @@
             workspaceStore.activeProjectId = target.id;
             if (typeof mindMapSelectedNodeId !== 'undefined') mindMapSelectedNodeId = null;
             if (typeof mindMapSelectedIds !== 'undefined' && mindMapSelectedIds) mindMapSelectedIds.clear();
+            if (typeof mindMapSelectedBubbleId !== 'undefined') mindMapSelectedBubbleId = null;
+            if (typeof closeMindMapFloatingDesc === 'function') closeMindMapFloatingDesc(true);
             bindActiveProjectReference();
             try {
                 localStorage.setItem(LOCAL_STORAGE_STORE_KEY, JSON.stringify(workspaceStore));
@@ -5848,17 +5940,27 @@
         // ============================================================================
         // VIEW 6: STRATEGY MIND MAP & MULTI-BOARD FLOW CANVAS
         // ============================================================================
+        const MM_BASE_WIDTH = 2800;
+        const MM_BASE_HEIGHT = 1800;
+        const MM_MIN_ZOOM = 0.35;
+        const MM_MAX_ZOOM = 1.8;
+
         let mindMapTool = 'select'; // 'select' | 'connect' | 'draw'
         let mindMapColor = '#0284C7';
         let mindMapSelectedNodeId = null;
         let mindMapSelectedIds = new Set();
+        let mindMapSelectedBubbleId = null;
         let mindMapConnectSourceId = null;
         let mindMapEditingBoardId = null;
         let mindMapListenersBound = false;
+        let mmZoom = 1;
         let mmDragState = null;
+        let mmBubbleDragState = null;
+        let mmBubbleResizeState = null;
         let mmDrawState = null;
         let mmConnectDragState = null;
         let mmMarqueeState = null;
+        const mmUndoStacks = {};
 
         function ensureProjectMindMap() {
             if (!Array.isArray(plannerData.mindMapBoards) || plannerData.mindMapBoards.length === 0) {
@@ -5869,6 +5971,7 @@
                             { id: 'mm-root', type: 'idea', text: plannerData.planTitle || 'Core Strategy', description: '', x: 460, y: 260, color: '#0284C7' }
                         ],
                         edges: [],
+                        bubbles: [],
                         strokes: []
                     };
                 const firstBoard = {
@@ -5876,7 +5979,9 @@
                     name: currentLang === 'pt' ? 'Fluxo Principal' : 'Main Flow',
                     nodes: Array.isArray(legacy.nodes) ? legacy.nodes : [],
                     edges: Array.isArray(legacy.edges) ? legacy.edges : [],
-                    strokes: Array.isArray(legacy.strokes) ? legacy.strokes : []
+                    bubbles: Array.isArray(legacy.bubbles) ? legacy.bubbles : [],
+                    strokes: Array.isArray(legacy.strokes) ? legacy.strokes : [],
+                    organicMode: Boolean(legacy.organicMode)
                 };
                 plannerData.mindMapBoards = [firstBoard];
                 plannerData.activeMindMapBoardId = firstBoard.id;
@@ -5889,11 +5994,211 @@
             }
             if (!Array.isArray(activeBoard.nodes)) activeBoard.nodes = [];
             if (!Array.isArray(activeBoard.edges)) activeBoard.edges = [];
+            if (!Array.isArray(activeBoard.bubbles)) activeBoard.bubbles = [];
             if (!Array.isArray(activeBoard.strokes)) activeBoard.strokes = [];
 
             // Keep plannerData.mindMap synced with active board for cloud & Agent compatibility
             plannerData.mindMap = activeBoard;
             return activeBoard;
+        }
+
+        // ----------------------------------------------------------------------------
+        // MIND MAP UNDO HISTORY (Per-Board Snapshot Stack + ⌘Z / Ctrl+Z)
+        // ----------------------------------------------------------------------------
+        function getMindMapBoardSnapshotString(mm) {
+            return JSON.stringify({
+                nodes: mm.nodes || [],
+                edges: mm.edges || [],
+                bubbles: mm.bubbles || [],
+                strokes: mm.strokes || [],
+                organicMode: Boolean(mm.organicMode)
+            });
+        }
+
+        function pushMindMapUndoSnapshot() {
+            const mm = ensureProjectMindMap();
+            const bId = mm.id || 'default';
+            if (!mmUndoStacks[bId]) mmUndoStacks[bId] = [];
+            const snap = getMindMapBoardSnapshotString(mm);
+            const stack = mmUndoStacks[bId];
+            if (stack.length > 0 && stack[stack.length - 1] === snap) return;
+            stack.push(snap);
+            if (stack.length > 45) stack.shift();
+            updateMindMapUndoButtonState();
+        }
+
+        function updateMindMapUndoButtonState() {
+            const btn = document.getElementById('mmUndoBtn');
+            if (!btn) return;
+            const mm = ensureProjectMindMap();
+            const stack = mmUndoStacks[mm.id || 'default'] || [];
+            btn.setAttribute('aria-disabled', stack.length === 0 ? 'true' : 'false');
+        }
+
+        function undoMindMapAction() {
+            const mm = ensureProjectMindMap();
+            const bId = mm.id || 'default';
+            const stack = mmUndoStacks[bId] || [];
+            if (stack.length === 0) return;
+
+            const currentSnap = getMindMapBoardSnapshotString(mm);
+            let prevSnapStr = stack.pop();
+            while (prevSnapStr === currentSnap && stack.length > 0) {
+                prevSnapStr = stack.pop();
+            }
+            if (!prevSnapStr) {
+                updateMindMapUndoButtonState();
+                return;
+            }
+            try {
+                const parsed = JSON.parse(prevSnapStr);
+                mm.nodes = Array.isArray(parsed.nodes) ? parsed.nodes : [];
+                mm.edges = Array.isArray(parsed.edges) ? parsed.edges : [];
+                mm.bubbles = Array.isArray(parsed.bubbles) ? parsed.bubbles : [];
+                mm.strokes = Array.isArray(parsed.strokes) ? parsed.strokes : [];
+                mm.organicMode = Boolean(parsed.organicMode);
+                if (mmFloatingDescNodeId) closeMindMapFloatingDesc(true);
+                mindMapSelectedIds.forEach(id => {
+                    if (!mm.nodes.some(n => n.id === id)) mindMapSelectedIds.delete(id);
+                });
+                if (mindMapSelectedNodeId && !mm.nodes.some(n => n.id === mindMapSelectedNodeId)) {
+                    mindMapSelectedNodeId = [...mindMapSelectedIds][0] || null;
+                }
+                if (mindMapSelectedBubbleId && !mm.bubbles.some(b => b.id === mindMapSelectedBubbleId)) {
+                    mindMapSelectedBubbleId = null;
+                }
+                updateMindMapUndoButtonState();
+                announceMindMapMove(currentLang === 'pt' ? 'Ação desfeita' : 'Action undone');
+                saveDataState('');
+            } catch (e) {}
+        }
+
+        // Legacy alias in case anything calls undoMindMapStroke
+        function undoMindMapStroke() {
+            undoMindMapAction();
+        }
+
+        // ----------------------------------------------------------------------------
+        // MIND MAP CANVAS METRICS & ZOOM ENGINE
+        // ----------------------------------------------------------------------------
+        function getMindMapCanvasSize(mmInput = null) {
+            const mm = mmInput || ensureProjectMindMap();
+            let maxRight = MM_BASE_WIDTH;
+            let maxBottom = MM_BASE_HEIGHT;
+            (mm.nodes || []).forEach(n => {
+                if ((n.x || 0) + 460 > maxRight) maxRight = Math.round(n.x + 460);
+                if ((n.y || 0) + 340 > maxBottom) maxBottom = Math.round(n.y + 340);
+            });
+            (mm.bubbles || []).forEach(b => {
+                if ((b.x || 0) + (b.w || 300) + 360 > maxRight) maxRight = Math.round(b.x + b.w + 360);
+                if ((b.y || 0) + (b.h || 200) + 300 > maxBottom) maxBottom = Math.round(b.y + b.h + 300);
+            });
+            return { width: maxRight, height: maxBottom };
+        }
+
+        function applyMindMapStageMetrics() {
+            const vp = document.getElementById('mindMapViewport');
+            const sizer = document.getElementById('mindMapStageSizer');
+            const pctBtn = document.getElementById('mmZoomPctBtn');
+            if (!vp) return;
+            const { width, height } = getMindMapCanvasSize();
+            vp.style.width = `${width}px`;
+            vp.style.height = `${height}px`;
+            vp.style.transform = `scale(${mmZoom})`;
+            if (sizer) {
+                sizer.style.width = `${Math.round(width * mmZoom)}px`;
+                sizer.style.height = `${Math.round(height * mmZoom)}px`;
+            }
+            if (pctBtn) {
+                pctBtn.textContent = `${Math.round(mmZoom * 100)}%`;
+            }
+        }
+
+        function getMindMapCanvasPoint(clientX, clientY) {
+            const vp = document.getElementById('mindMapViewport');
+            if (!vp) return { x: 0, y: 0 };
+            const rect = vp.getBoundingClientRect();
+            return {
+                x: Math.round((clientX - rect.left) / mmZoom),
+                y: Math.round((clientY - rect.top) / mmZoom)
+            };
+        }
+
+        function setMindMapZoom(targetZoom, anchorClientX = null, anchorClientY = null) {
+            const scrollWrap = document.getElementById('mindMapScrollWrapper');
+            const prevZoom = mmZoom;
+            const clamped = Math.max(MM_MIN_ZOOM, Math.min(MM_MAX_ZOOM, Math.round(targetZoom * 100) / 100));
+            if (Math.abs(clamped - prevZoom) < 0.005) return;
+
+            let focusCanvasX = null;
+            let focusCanvasY = null;
+            let offsetInWrapX = 0;
+            let offsetInWrapY = 0;
+
+            if (scrollWrap) {
+                const wrapRect = scrollWrap.getBoundingClientRect();
+                offsetInWrapX = anchorClientX !== null ? (anchorClientX - wrapRect.left) : (wrapRect.width / 2);
+                offsetInWrapY = anchorClientY !== null ? (anchorClientY - wrapRect.top) : (wrapRect.height / 2);
+                focusCanvasX = (scrollWrap.scrollLeft + offsetInWrapX) / prevZoom;
+                focusCanvasY = (scrollWrap.scrollTop + offsetInWrapY) / prevZoom;
+            }
+
+            mmZoom = clamped;
+            applyMindMapStageMetrics();
+
+            if (scrollWrap && focusCanvasX !== null) {
+                scrollWrap.scrollLeft = Math.max(0, Math.round(focusCanvasX * mmZoom - offsetInWrapX));
+                scrollWrap.scrollTop = Math.max(0, Math.round(focusCanvasY * mmZoom - offsetInWrapY));
+            }
+            if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
+        }
+
+        function stepMindMapZoom(delta) {
+            setMindMapZoom(mmZoom + delta);
+        }
+
+        function fitMindMapToScreen() {
+            const scrollWrap = document.getElementById('mindMapScrollWrapper');
+            const mm = ensureProjectMindMap();
+            if (!scrollWrap) return;
+
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            (mm.nodes || []).forEach(n => {
+                const b = getMindMapNodeBox(n.id);
+                if (b.x < minX) minX = b.x;
+                if (b.y < minY) minY = b.y;
+                if (b.right > maxX) maxX = b.right;
+                if (b.bottom > maxY) maxY = b.bottom;
+            });
+            (mm.bubbles || []).forEach(bub => {
+                if (bub.x < minX) minX = bub.x;
+                if (bub.y < minY) minY = bub.y;
+                if (bub.x + bub.w > maxX) maxX = bub.x + bub.w;
+                if (bub.y + bub.h > maxY) maxY = bub.y + bub.h;
+            });
+
+            if (!Number.isFinite(minX)) {
+                setMindMapZoom(1);
+                scrollWrap.scrollLeft = 0;
+                scrollWrap.scrollTop = 0;
+                return;
+            }
+
+            const pad = 72;
+            const contentW = Math.max(320, (maxX - minX) + pad * 2);
+            const contentH = Math.max(240, (maxY - minY) + pad * 2);
+            const availW = Math.max(320, scrollWrap.clientWidth - 32);
+            const availH = Math.max(240, scrollWrap.clientHeight - 32);
+            const idealZoom = Math.min(1.15, availW / contentW, availH / contentH);
+
+            mmZoom = Math.max(MM_MIN_ZOOM, Math.min(MM_MAX_ZOOM, Math.round(idealZoom * 100) / 100));
+            applyMindMapStageMetrics();
+
+            const targetCenterX = (minX + maxX) / 2;
+            const targetCenterY = (minY + maxY) / 2;
+            scrollWrap.scrollLeft = Math.max(0, Math.round(targetCenterX * mmZoom - scrollWrap.clientWidth / 2));
+            scrollWrap.scrollTop = Math.max(0, Math.round(targetCenterY * mmZoom - scrollWrap.clientHeight / 2));
+            if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
         }
 
         function renderMindMapBoardsBar() {
@@ -5959,6 +6264,7 @@
             plannerData.activeMindMapBoardId = boardId;
             mindMapSelectedNodeId = null;
             mindMapSelectedIds.clear();
+            mindMapSelectedBubbleId = null;
             mindMapConnectSourceId = null;
             mindMapEditingBoardId = null;
             ensureProjectMindMap();
@@ -5989,18 +6295,21 @@
                         type: 'idea',
                         text: currentLang === 'pt' ? 'Ideia Central' : 'Central Idea',
                         description: currentLang === 'pt' ? 'Descreva o objetivo ou ponto de partida deste fluxo...' : 'Describe the goal or starting point of this flow...',
-                        x: 470,
-                        y: 190,
+                        x: 480,
+                        y: 160,
                         color: mindMapColor || getProjectColorHex(plannerData)
                     }
                 ],
                 edges: [],
-                strokes: []
+                bubbles: [],
+                strokes: [],
+                organicMode: false
             };
             plannerData.mindMapBoards.push(newBoard);
             plannerData.activeMindMapBoardId = newBoard.id;
             mindMapSelectedNodeId = newBoard.nodes[1].id;
             mindMapSelectedIds = new Set([newBoard.nodes[1].id]);
+            mindMapSelectedBubbleId = null;
             mindMapEditingBoardId = newBoard.id;
             ensureProjectMindMap();
             saveDataState('');
@@ -6037,6 +6346,7 @@
             }
             mindMapSelectedNodeId = null;
             mindMapSelectedIds.clear();
+            mindMapSelectedBubbleId = null;
             ensureProjectMindMap();
             saveDataState('');
         }
@@ -6068,20 +6378,32 @@
                 btn.classList.toggle('ring-offset-1', isSel);
                 btn.classList.toggle('ring-sky-500', isSel);
             });
+            const mm = ensureProjectMindMap();
             const targets = mindMapSelectedIds.size > 0
                 ? [...mindMapSelectedIds]
                 : (mindMapSelectedNodeId ? [mindMapSelectedNodeId] : []);
+
+            let willChange = false;
             if (targets.length > 0) {
-                const mm = ensureProjectMindMap();
-                let changed = false;
-                mm.nodes.forEach(n => {
-                    if (targets.includes(n.id) && n.color !== hex) {
-                        n.color = hex;
-                        changed = true;
-                    }
-                });
-                if (changed) saveDataState('');
+                mm.nodes.forEach(n => { if (targets.includes(n.id) && n.color !== hex) willChange = true; });
             }
+            if (mindMapSelectedBubbleId) {
+                const bub = (mm.bubbles || []).find(b => b.id === mindMapSelectedBubbleId);
+                if (bub && bub.color !== hex) willChange = true;
+            }
+            if (!willChange) return;
+
+            pushMindMapUndoSnapshot();
+            if (targets.length > 0) {
+                mm.nodes.forEach(n => {
+                    if (targets.includes(n.id)) n.color = hex;
+                });
+            }
+            if (mindMapSelectedBubbleId) {
+                const bub = (mm.bubbles || []).find(b => b.id === mindMapSelectedBubbleId);
+                if (bub) bub.color = hex;
+            }
+            saveDataState('');
         }
 
         function snapMmCoord(v, step = 10) {
@@ -6090,6 +6412,7 @@
 
         function addMindMapNode(asChild = false, nodeType = 'idea') {
             const mm = ensureProjectMindMap();
+            pushMindMapUndoSnapshot();
             const isTitle = nodeType === 'title';
             const selectedRef = mm.nodes.find(n => n.id === mindMapSelectedNodeId);
             const parent = (!isTitle && asChild)
@@ -6097,6 +6420,7 @@
                 : null;
 
             const id = 'mm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+            const { width: canvasW } = getMindMapCanvasSize(mm);
             let x = 240, y = 180;
 
             if (isTitle) {
@@ -6105,28 +6429,26 @@
                 y = selectedRef ? Math.max(28, selectedRef.y - 90) : (56 + titlesCount * 70);
             } else if (parent) {
                 const siblingCount = mm.edges.filter(e => e.from === parent.id).length;
-                x = snapMmCoord(Math.min(1080, parent.x + 270));
+                x = snapMmCoord(Math.min(canvasW - 280, parent.x + 280));
                 y = snapMmCoord(Math.max(40, parent.y + (siblingCount % 2 === 0 ? siblingCount * 55 : -siblingCount * 55)));
             } else if (selectedRef) {
-                // Place neatly aligned horizontally next to selected node for effortless row building
-                x = snapMmCoord(Math.min(1100, selectedRef.x + 250));
+                x = snapMmCoord(Math.min(canvasW - 280, selectedRef.x + 260));
                 y = selectedRef.y;
             } else {
-                const count = mm.nodes.length;
-                x = snapMmCoord(180 + (count % 4) * 250);
-                y = snapMmCoord(160 + Math.floor(count / 4) * 140);
+                const scrollWrap = document.getElementById('mindMapScrollWrapper');
+                if (scrollWrap) {
+                    x = snapMmCoord((scrollWrap.scrollLeft + 180) / mmZoom);
+                    y = snapMmCoord((scrollWrap.scrollTop + 140) / mmZoom);
+                } else {
+                    const count = mm.nodes.length;
+                    x = snapMmCoord(180 + (count % 5) * 260);
+                    y = snapMmCoord(160 + Math.floor(count / 5) * 140);
+                }
             }
 
             const label = isTitle
                 ? (currentLang === 'pt' ? 'Novo Título de Seção' : 'New Section Title')
                 : (currentLang === 'pt' ? (parent ? 'Nova Ramificação' : 'Nova Ideia') : (parent ? 'New Branch' : 'New Idea'));
-
-            let assignedColor = mindMapColor;
-            if (parent && mm.organicMode) {
-                const siblingCount = mm.edges.filter(e => e.from === parent.id).length;
-                const baseIdx = MM_ORGANIC_PALETTE.indexOf(parent.color);
-                assignedColor = MM_ORGANIC_PALETTE[((baseIdx >= 0 ? baseIdx : 0) + siblingCount + 1) % MM_ORGANIC_PALETTE.length];
-            }
 
             mm.nodes.push({
                 id,
@@ -6135,19 +6457,22 @@
                 description: '',
                 x,
                 y,
-                color: assignedColor
+                color: mindMapColor
             });
             if (parent) {
                 mm.edges.push({ id: 'e-' + Date.now(), from: parent.id, to: id });
             }
             mindMapSelectedNodeId = id;
             mindMapSelectedIds = new Set([id]);
+            mindMapSelectedBubbleId = null;
             saveDataState('');
         }
 
         function deleteMindMapNode(nodeId) {
             if (mmFloatingDescNodeId === nodeId) closeMindMapFloatingDesc(true);
             const mm = ensureProjectMindMap();
+            if (!mm.nodes.some(n => n.id === nodeId)) return;
+            pushMindMapUndoSnapshot();
             mm.nodes = mm.nodes.filter(n => n.id !== nodeId);
             mm.edges = mm.edges.filter(e => e.from !== nodeId && e.to !== nodeId);
             mindMapSelectedIds.delete(nodeId);
@@ -6159,19 +6484,172 @@
         }
 
         function deleteMindMapEdge(edgeId, ev) {
-            if (ev) ev.stopPropagation();
+            if (ev) {
+                ev.stopPropagation();
+                ev.preventDefault();
+            }
             const mm = ensureProjectMindMap();
-            const before = mm.edges.length;
+            if (!mm.edges.some(e => e.id === edgeId)) return;
+            pushMindMapUndoSnapshot();
             mm.edges = mm.edges.filter(e => e.id !== edgeId);
-            if (mm.edges.length !== before) saveDataState('');
+            announceMindMapMove(currentLang === 'pt' ? 'Ligação removida' : 'Connection removed');
+            saveDataState('');
+        }
+
+        // ----------------------------------------------------------------------------
+        // MIND MAP GROUP BUBBLES (Enclosures to surround a group of Ideas)
+        // ----------------------------------------------------------------------------
+        function addMindMapBubble() {
+            const mm = ensureProjectMindMap();
+            pushMindMapUndoSnapshot();
+
+            let x = 220, y = 140, w = 360, h = 230;
+            const selectedNodes = mm.nodes.filter(n => mindMapSelectedIds.has(n.id));
+
+            if (selectedNodes.length > 0) {
+                let minX = Infinity, minY = Infinity, maxR = -Infinity, maxB = -Infinity;
+                selectedNodes.forEach(n => {
+                    const box = getMindMapNodeBox(n.id);
+                    if (box.x < minX) minX = box.x;
+                    if (box.y < minY) minY = box.y;
+                    if (box.right > maxR) maxR = box.right;
+                    if (box.bottom > maxB) maxB = box.bottom;
+                });
+                x = Math.max(12, Math.round(minX - 28));
+                y = Math.max(12, Math.round(minY - 40));
+                w = Math.max(260, Math.round((maxR - minX) + 56));
+                h = Math.max(120, Math.round((maxB - minY) + 68));
+            } else {
+                const scrollWrap = document.getElementById('mindMapScrollWrapper');
+                if (scrollWrap) {
+                    x = snapMmCoord(Math.max(24, (scrollWrap.scrollLeft + scrollWrap.clientWidth * 0.25) / mmZoom));
+                    y = snapMmCoord(Math.max(24, (scrollWrap.scrollTop + scrollWrap.clientHeight * 0.22) / mmZoom));
+                }
+            }
+
+            const newBub = {
+                id: 'mmbub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                label: currentLang === 'pt' ? 'Grupo de Ideias' : 'Idea Group',
+                x,
+                y,
+                w,
+                h,
+                color: mindMapColor || getProjectColorHex(plannerData)
+            };
+            mm.bubbles.push(newBub);
+            mindMapSelectedBubbleId = newBub.id;
+            mindMapSelectedNodeId = null;
+            mindMapSelectedIds.clear();
+            saveDataState('');
+        }
+
+        function editMindMapBubbleLabel(bubbleId, newLabel) {
+            const mm = ensureProjectMindMap();
+            const bub = (mm.bubbles || []).find(b => b.id === bubbleId);
+            if (!bub) return;
+            const clean = String(newLabel || '').trim();
+            if (clean !== (bub.label || '')) {
+                pushMindMapUndoSnapshot();
+                bub.label = clean;
+                saveDataState('');
+            }
+        }
+
+        function deleteMindMapBubble(bubbleId, ev) {
+            if (ev) {
+                ev.stopPropagation();
+                ev.preventDefault();
+            }
+            const mm = ensureProjectMindMap();
+            if (!(mm.bubbles || []).some(b => b.id === bubbleId)) return;
+            pushMindMapUndoSnapshot();
+            mm.bubbles = mm.bubbles.filter(b => b.id !== bubbleId);
+            if (mindMapSelectedBubbleId === bubbleId) mindMapSelectedBubbleId = null;
+            saveDataState('');
+        }
+
+        function handleMindMapBubblePointerDown(e, bubbleId) {
+            if (e.button !== undefined && e.button !== 0) return;
+            if (e.target.closest('[data-mm-bubble-del]') || e.target.closest('[data-mm-bubble-resize]') || e.target.closest('[data-mm-bubble-edit]')) {
+                return;
+            }
+            if (mindMapTool === 'draw') return;
+
+            e.stopPropagation();
+            const mm = ensureProjectMindMap();
+            const bub = (mm.bubbles || []).find(b => b.id === bubbleId);
+            if (!bub) return;
+
+            mindMapSelectedBubbleId = bubbleId;
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                mindMapSelectedNodeId = null;
+                mindMapSelectedIds.clear();
+            }
+            if (bub.color) {
+                mindMapColor = bub.color;
+                document.querySelectorAll('#mmColorPicker [data-mm-color]').forEach(btn => {
+                    const isSel = btn.getAttribute('data-mm-color') === bub.color;
+                    btn.classList.toggle('ring-2', isSel);
+                    btn.classList.toggle('ring-offset-1', isSel);
+                    btn.classList.toggle('ring-sky-500', isSel);
+                });
+            }
+            renderMindMapNodesSelection();
+
+            const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+            // Collect nodes currently enclosed inside the bubble so moving the bubble moves its group naturally (hold Alt/Option to move bubble frame alone)
+            const enclosedOrig = new Map();
+            if (!e.altKey) {
+                mm.nodes.forEach(n => {
+                    const nb = getMindMapNodeBox(n.id);
+                    if (nb.cx >= bub.x && nb.cx <= bub.x + bub.w && nb.cy >= bub.y && nb.cy <= bub.y + bub.h) {
+                        enclosedOrig.set(n.id, { x: n.x, y: n.y });
+                    }
+                });
+            }
+
+            mmBubbleDragState = {
+                bubble: bub,
+                startPtX: pt.x,
+                startPtY: pt.y,
+                origX: bub.x,
+                origY: bub.y,
+                enclosedOrig,
+                moved: false,
+                undoPushed: false
+            };
+        }
+
+        function startMindMapBubbleResize(e, bubbleId, corner) {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            const mm = ensureProjectMindMap();
+            const bub = (mm.bubbles || []).find(b => b.id === bubbleId);
+            if (!bub) return;
+            mindMapSelectedBubbleId = bubbleId;
+            renderMindMapNodesSelection();
+            const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+            mmBubbleResizeState = {
+                bubble: bub,
+                corner,
+                startPtX: pt.x,
+                startPtY: pt.y,
+                origX: bub.x,
+                origY: bub.y,
+                origW: bub.w,
+                origH: bub.h,
+                moved: false,
+                undoPushed: false
+            };
         }
 
         function getMindMapNodeBox(nodeId) {
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
             const el = document.querySelector(`[data-mm-node="${nodeId}"]`);
-            const w = el ? el.offsetWidth : (node?.type === 'title' ? 240 : 210);
-            const h = el ? el.offsetHeight : (node?.type === 'title' ? 46 : 74);
+            const w = el ? el.offsetWidth : (node?.type === 'title' ? 232 : 232);
+            const h = el ? el.offsetHeight : (node?.type === 'title' ? 40 : 40);
             const x = node ? node.x : 0;
             const y = node ? node.y : 0;
             return { x, y, w, h, cx: x + w / 2, cy: y + h / 2, right: x + w, bottom: y + h };
@@ -6185,9 +6663,8 @@
             }
             if (targetNodes.length < 2) return;
 
-            const vp = document.getElementById('mindMapViewport');
-            const maxW = vp ? vp.clientWidth : 1360;
-            const maxH = vp ? vp.clientHeight : 760;
+            pushMindMapUndoSnapshot();
+            const { width: maxW, height: maxH } = getMindMapCanvasSize(mm);
 
             if (direction === 'horizontal') {
                 targetNodes.sort((a, b) => a.x - b.x);
@@ -6207,7 +6684,7 @@
                     const box = getMindMapNodeBox(n.id);
                     n.x = Math.max(20, Math.min(maxW - box.w - 16, avgX));
                     n.y = Math.min(maxH - box.h - 16, curY);
-                    curY = n.y + box.h + 28;
+                    curY = n.y + box.h + 24;
                 });
             }
             saveDataState('');
@@ -6217,13 +6694,14 @@
         function autoLayoutMindMap(saveAfter = false) {
             const mm = ensureProjectMindMap();
             if (!mm.nodes || mm.nodes.length === 0) return;
+            if (saveAfter) pushMindMapUndoSnapshot();
 
             const titleNodes = mm.nodes.filter(n => n.type === 'title' && !mm.edges.some(e => e.from === n.id || e.to === n.id));
             const graphNodes = mm.nodes.filter(n => !titleNodes.includes(n));
 
             titleNodes.forEach((tn, idx) => {
-                tn.x = 480;
-                tn.y = 32 + idx * 62;
+                tn.x = 640;
+                tn.y = 40 + idx * 62;
             });
 
             if (graphNodes.length === 0) {
@@ -6233,8 +6711,8 @@
             }
 
             const root = graphNodes[0];
-            const centerX = 540;
-            const centerY = titleNodes.length > 0 ? 330 : 300;
+            const centerX = 760;
+            const centerY = titleNodes.length > 0 ? 380 : 340;
             root.x = centerX;
             root.y = centerY;
 
@@ -6286,14 +6764,14 @@
                 else leftBranches.push(bid);
             });
 
-            const unitHeight = 104;
-            const horizStep1 = 290;
-            const horizStep2 = 270;
+            const unitHeight = 96;
+            const horizStep1 = 300;
+            const horizStep2 = 280;
 
             const layoutSide = (branchIds, dir) => {
                 if (branchIds.length === 0) return;
                 const totalUnits = branchIds.reduce((s, id) => s + getSubtreeUnits(id), 0);
-                let cursorY = Math.max(titleNodes.length ? 110 : 48, centerY - ((totalUnits * unitHeight) / 2) + (unitHeight / 2));
+                let cursorY = Math.max(titleNodes.length ? 120 : 48, centerY - ((totalUnits * unitHeight) / 2) + (unitHeight / 2));
 
                 branchIds.forEach(bid => {
                     const bNode = getNode(bid);
@@ -6319,7 +6797,7 @@
                                 const gkNode = getNode(gkId);
                                 if (gkNode) {
                                     gkNode.x = Math.max(16, centerX + dir * (horizStep1 + horizStep2 * 2));
-                                    gkNode.y = Math.round(kCenterY + (gi - (grandKids.length - 1) / 2) * 86);
+                                    gkNode.y = Math.round(kCenterY + (gi - (grandKids.length - 1) / 2) * 82);
                                 }
                             });
                             kidCursorY += kUnits * unitHeight;
@@ -6342,6 +6820,7 @@
             if (!node) return;
             const clean = String(newText || '').trim();
             if (clean && clean !== node.text) {
+                pushMindMapUndoSnapshot();
                 node.text = clean;
                 saveDataState('');
             } else if (!clean) {
@@ -6349,95 +6828,21 @@
             }
         }
 
+        // Living Colors Palette — animates ONLY the connection wires, keeping Idea cards clean & untouched!
         const MM_ORGANIC_PALETTE = [
             '#0EA5E9', '#10B981', '#F43F5E', '#8B5CF6',
             '#F59E0B', '#06B6D4', '#EC4899', '#6366F1'
         ];
-        let mmOrganicCycleOffset = 0;
         let mmFloatingDescNodeId = null;
         let mmFloatingDescPinned = false;
         let mmFloatingDescHoverTimer = null;
         let mmFloatingDescSaveTimer = null;
-
-        function getMindMapConnectedNodeSet(mm) {
-            const set = new Set();
-            (mm.edges || []).forEach(ed => {
-                if (ed.from) set.add(ed.from);
-                if (ed.to) set.add(ed.to);
-            });
-            return set;
-        }
-
-        function applyOrganicColorsToConnectedNodes(mm, advancePalette = false) {
-            if (!mm || !Array.isArray(mm.nodes) || !Array.isArray(mm.edges)) return;
-            if (advancePalette) mmOrganicCycleOffset = (mmOrganicCycleOffset + 1) % MM_ORGANIC_PALETTE.length;
-            const connectedIds = getMindMapConnectedNodeSet(mm);
-            if (connectedIds.size === 0) return;
-
-            const ideaMap = new Map();
-            mm.nodes.forEach(n => {
-                if (n.type !== 'title' && connectedIds.has(n.id)) ideaMap.set(n.id, n);
-            });
-            if (ideaMap.size === 0) return;
-
-            const adj = new Map();
-            const inDegree = new Map();
-            ideaMap.forEach((_, id) => { adj.set(id, []); inDegree.set(id, 0); });
-            mm.edges.forEach(ed => {
-                if (ideaMap.has(ed.from) && ideaMap.has(ed.to)) {
-                    adj.get(ed.from).push(ed.to);
-                    adj.get(ed.to).push(ed.from);
-                    inDegree.set(ed.to, (inDegree.get(ed.to) || 0) + 1);
-                }
-            });
-
-            const visited = new Set();
-            let colorCursor = mmOrganicCycleOffset;
-            const orderedCandidates = [...ideaMap.keys()].sort((a, b) => {
-                const inDiff = (inDegree.get(a) || 0) - (inDegree.get(b) || 0);
-                if (inDiff !== 0) return inDiff;
-                return (adj.get(b)?.length || 0) - (adj.get(a)?.length || 0);
-            });
-
-            orderedCandidates.forEach(startId => {
-                if (visited.has(startId)) return;
-                visited.add(startId);
-                const rootNode = ideaMap.get(startId);
-                rootNode.color = MM_ORGANIC_PALETTE[colorCursor % MM_ORGANIC_PALETTE.length];
-                colorCursor++;
-
-                const neighbors = adj.get(startId) || [];
-                neighbors.forEach((branchId) => {
-                    if (visited.has(branchId)) return;
-                    const branchColor = MM_ORGANIC_PALETTE[colorCursor % MM_ORGANIC_PALETTE.length];
-                    colorCursor++;
-                    const queue = [{ id: branchId, depth: 1, baseIdx: colorCursor - 1 }];
-                    visited.add(branchId);
-                    while (queue.length > 0) {
-                        const cur = queue.shift();
-                        const curNode = ideaMap.get(cur.id);
-                        if (curNode) {
-                            curNode.color = cur.depth === 1
-                                ? branchColor
-                                : MM_ORGANIC_PALETTE[(cur.baseIdx + cur.depth - 1) % MM_ORGANIC_PALETTE.length];
-                        }
-                        (adj.get(cur.id) || []).forEach((nxtId, kIdx) => {
-                            if (!visited.has(nxtId)) {
-                                visited.add(nxtId);
-                                queue.push({ id: nxtId, depth: cur.depth + 1 + kIdx, baseIdx: cur.baseIdx });
-                            }
-                        });
-                    }
-                });
-            });
-        }
+        let mmFloatingDescUndoCapturedFor = null;
 
         function toggleMindMapOrganicMode() {
             const mm = ensureProjectMindMap();
+            pushMindMapUndoSnapshot();
             mm.organicMode = !mm.organicMode;
-            if (mm.organicMode) {
-                applyOrganicColorsToConnectedNodes(mm, true);
-            }
             saveDataState('');
         }
 
@@ -6448,6 +6853,7 @@
             if (!btn || !icon || !label) return;
             const mm = ensureProjectMindMap();
             const isOn = Boolean(mm.organicMode);
+            btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
             btn.className = isOn
                 ? 'px-2.5 py-1 rounded-lg bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white shadow-xs text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap'
                 : 'px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap';
@@ -6463,7 +6869,11 @@
             if (!node) return;
             const clean = String(newDesc || '').trim();
             if (clean !== (node.description || '')) {
+                if (mmFloatingDescUndoCapturedFor !== nodeId) {
+                    pushMindMapUndoSnapshot();
+                }
                 node.description = clean;
+                mmFloatingDescUndoCapturedFor = null;
                 saveDataState('');
             }
         }
@@ -6481,9 +6891,8 @@
             }
             const box = getMindMapNodeBox(nodeId);
             const popW = cardEl.offsetWidth || 284;
-            const popH = cardEl.offsetHeight || 156;
-            const vpW = vp.clientWidth || 1360;
-            const vpH = vp.clientHeight || 760;
+            const popH = cardEl.offsetHeight || 110;
+            const { width: vpW, height: vpH } = getMindMapCanvasSize(mm);
 
             let placeLeft = false;
             let left = box.right + 14;
@@ -6532,6 +6941,7 @@
             }
 
             mmFloatingDescNodeId = nodeId;
+            mmFloatingDescUndoCapturedFor = null;
             if (pinAndFocus) mmFloatingDescPinned = true;
 
             const col = node.color || '#0284C7';
@@ -6590,7 +7000,7 @@
         }
 
         function onMindMapNodeHoverEnter(nodeId) {
-            if (mmDragState || mmConnectDragState || mmMarqueeState) return;
+            if (mmDragState || mmBubbleDragState || mmBubbleResizeState || mmConnectDragState || mmMarqueeState) return;
             if (mmFloatingDescPinned && mmFloatingDescNodeId && mmFloatingDescNodeId !== nodeId) return;
             clearTimeout(mmFloatingDescHoverTimer);
             const mm = ensureProjectMindMap();
@@ -6630,6 +7040,10 @@
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === mmFloatingDescNodeId);
             if (!node) return;
+            if (mmFloatingDescUndoCapturedFor !== mmFloatingDescNodeId) {
+                pushMindMapUndoSnapshot();
+                mmFloatingDescUndoCapturedFor = mmFloatingDescNodeId;
+            }
             node.description = String(textareaEl.value || '').trim();
             clearTimeout(mmFloatingDescSaveTimer);
             mmFloatingDescSaveTimer = setTimeout(() => {
@@ -6640,7 +7054,6 @@
                 } catch (e) {}
                 debouncedSaveToGitHub();
                 debouncedSyncToFirestore();
-                // Update indicator icon on the card without interrupting typing
                 const btn = document.querySelector(`[data-mm-node="${node.id}"] [data-mm-toggle-desc]`);
                 if (btn) {
                     const hasDesc = Boolean(node.description);
@@ -6657,16 +7070,10 @@
             openMindMapFloatingDesc(nodeId, true);
         }
 
-        function undoMindMapStroke() {
-            const mm = ensureProjectMindMap();
-            if (mm.strokes.length === 0) return;
-            mm.strokes.pop();
-            saveDataState('');
-        }
-
         function clearMindMapStrokes() {
             const mm = ensureProjectMindMap();
             if (mm.strokes.length === 0) return;
+            pushMindMapUndoSnapshot();
             mm.strokes = [];
             saveDataState(currentLang === 'pt' ? 'Traços limpos!' : 'Drawings cleared!');
         }
@@ -6692,9 +7099,8 @@
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
             if (!node) return;
-            const vp = document.getElementById('mindMapViewport');
-            const maxW = vp ? vp.clientWidth - 160 : 1200;
-            const maxH = vp ? vp.clientHeight - 60 : 700;
+            pushMindMapUndoSnapshot();
+            const { width: maxW, height: maxH } = getMindMapCanvasSize(mm);
             const [dx, dy, dirLabel] = dirs[e.key];
             const movingIds = (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId))
                 ? [...mindMapSelectedIds]
@@ -6702,8 +7108,8 @@
             movingIds.forEach(id => {
                 const item = mm.nodes.find(n => n.id === id);
                 if (!item) return;
-                item.x = Math.max(12, Math.min(maxW, item.x + dx));
-                item.y = Math.max(12, Math.min(maxH, item.y + dy));
+                item.x = Math.max(12, Math.min(maxW - 180, item.x + dx));
+                item.y = Math.max(12, Math.min(maxH - 60, item.y + dy));
                 const el = document.querySelector(`[data-mm-node="${item.id}"]`);
                 if (el) {
                     el.style.left = item.x + 'px';
@@ -6810,6 +7216,7 @@
             mmConnectDragState = { sourceId: sourceNodeId, sx, sy, hoverTargetId: null };
             mindMapSelectedNodeId = sourceNodeId;
             mindMapSelectedIds = new Set([sourceNodeId]);
+            mindMapSelectedBubbleId = null;
             renderMindMapNodesSelection();
         }
 
@@ -6820,17 +7227,8 @@
                 (ed.from === fromId && ed.to === toId) || (ed.from === toId && ed.to === fromId)
             );
             if (!exists) {
+                pushMindMapUndoSnapshot();
                 mm.edges.push({ id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), from: fromId, to: toId });
-                if (mm.organicMode) {
-                    const toNode = mm.nodes.find(n => n.id === toId);
-                    const fromNode = mm.nodes.find(n => n.id === fromId);
-                    if (toNode && toNode.type !== 'title') {
-                        const siblingCount = mm.edges.filter(e => e.from === fromId).length;
-                        const baseIdx = MM_ORGANIC_PALETTE.indexOf(fromNode?.color);
-                        const nextIdx = ((baseIdx >= 0 ? baseIdx : 0) + siblingCount) % MM_ORGANIC_PALETTE.length;
-                        toNode.color = MM_ORGANIC_PALETTE[nextIdx];
-                    }
-                }
                 saveDataState('');
                 return true;
             }
@@ -6841,18 +7239,86 @@
             if (mindMapListenersBound) return;
             mindMapListenersBound = true;
             const vp = document.getElementById('mindMapViewport');
+            const scrollWrap = document.getElementById('mindMapScrollWrapper');
             if (!vp) return;
+
+            // Trackpad pinch / Ctrl+Wheel / Cmd+Wheel zoom directly over the canvas
+            if (scrollWrap) {
+                scrollWrap.addEventListener('wheel', (e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        const factor = e.deltaY < 0 ? 0.08 : -0.08;
+                        setMindMapZoom(mmZoom + factor, e.clientX, e.clientY);
+                    }
+                }, { passive: false });
+            }
+
+            // Global Mind Map Keyboard Shortcuts: Cmd+Z / Ctrl+Z Undo, Zoom (+/-), and Delete
+            window.addEventListener('keydown', (e) => {
+                if (currentView !== 'mindmap') return;
+                if (typeof wdTourActive !== 'undefined' && wdTourActive) return;
+
+                const activeEl = document.activeElement;
+                const tag = activeEl?.tagName?.toLowerCase();
+                const isExternalInput = (tag === 'input' || tag === 'textarea' || tag === 'select') && activeEl?.id !== 'mindMapFloatingDescInput';
+                const isContentEditable = activeEl?.getAttribute?.('contenteditable') === 'true';
+
+                // Ctrl+Z (Windows/Linux) or Command+Z (Mac) -> Undo Mind Map action
+                if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                    if (isExternalInput) return;
+                    if (isContentEditable) activeEl.blur();
+                    if (activeEl?.id === 'mindMapFloatingDescInput') closeMindMapFloatingDesc(true);
+                    e.preventDefault();
+                    undoMindMapAction();
+                    return;
+                }
+
+                // Ctrl/Cmd + (+ / - / 0) Zoom shortcuts
+                if ((e.metaKey || e.ctrlKey) && !isExternalInput && !isContentEditable) {
+                    if (e.key === '=' || e.key === '+') {
+                        e.preventDefault();
+                        stepMindMapZoom(0.1);
+                        return;
+                    }
+                    if (e.key === '-') {
+                        e.preventDefault();
+                        stepMindMapZoom(-0.1);
+                        return;
+                    }
+                    if (e.key === '0') {
+                        e.preventDefault();
+                        setMindMapZoom(1);
+                        return;
+                    }
+                }
+
+                // Delete / Backspace to remove selected bubble or selected nodes (when not typing text)
+                if ((e.key === 'Delete' || e.key === 'Backspace') && !isExternalInput && !isContentEditable && activeEl?.id !== 'mindMapFloatingDescInput') {
+                    if (mindMapSelectedBubbleId) {
+                        e.preventDefault();
+                        deleteMindMapBubble(mindMapSelectedBubbleId);
+                    } else if (mindMapSelectedIds.size > 0) {
+                        e.preventDefault();
+                        const mm = ensureProjectMindMap();
+                        pushMindMapUndoSnapshot();
+                        const delSet = new Set(mindMapSelectedIds);
+                        mm.nodes = mm.nodes.filter(n => !delSet.has(n.id));
+                        mm.edges = mm.edges.filter(ed => !delSet.has(ed.from) && !delSet.has(ed.to));
+                        mindMapSelectedIds.clear();
+                        mindMapSelectedNodeId = null;
+                        saveDataState('');
+                    }
+                }
+            });
 
             vp.addEventListener('pointerdown', (e) => {
                 if (e.button !== undefined && e.button !== 0) return;
                 if (e.target.closest('#mindMapFloatingDesc')) return;
-                if (e.target.closest('[data-mm-node]') || e.target.closest('.mm-edge-group')) return;
+                if (e.target.closest('[data-mm-node]') || e.target.closest('.mm-edge-group') || e.target.closest('[data-mm-bubble]')) return;
 
                 if (mmFloatingDescNodeId) closeMindMapFloatingDesc(true);
 
-                const rect = vp.getBoundingClientRect();
-                const x = Math.round(e.clientX - rect.left);
-                const y = Math.round(e.clientY - rect.top);
+                const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
 
                 if (mindMapTool === 'draw') {
                     mmDrawState = { points: [[x, y]], color: mindMapColor };
@@ -6869,6 +7335,7 @@
                 if (!isAdditive) {
                     mindMapSelectedNodeId = null;
                     mindMapSelectedIds.clear();
+                    mindMapSelectedBubbleId = null;
                     mindMapConnectSourceId = null;
                     renderMindMapNodesSelection();
                 }
@@ -6888,11 +7355,9 @@
             window.addEventListener('pointermove', (e) => {
                 const vpEl = document.getElementById('mindMapViewport');
                 if (!vpEl) return;
-                const rect = vpEl.getBoundingClientRect();
 
                 if (mmConnectDragState) {
-                    const mx = Math.round(e.clientX - rect.left);
-                    const my = Math.round(e.clientY - rect.top);
+                    const { x: mx, y: my } = getMindMapCanvasPoint(e.clientX, e.clientY);
                     const liveEdge = document.getElementById('mindMapLiveEdge');
                     const hoveredEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mm-node]');
                     const hoveredId = hoveredEl ? hoveredEl.getAttribute('data-mm-node') : null;
@@ -6913,16 +7378,105 @@
                     return;
                 }
 
+                if (mmBubbleResizeState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmBubbleResizeState.startPtX;
+                    const dy = pt.y - mmBubbleResizeState.startPtY;
+                    if (!mmBubbleResizeState.moved && Math.hypot(dx, dy) < 2) return;
+                    if (!mmBubbleResizeState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmBubbleResizeState.undoPushed = true;
+                    }
+                    mmBubbleResizeState.moved = true;
+                    const bub = mmBubbleResizeState.bubble;
+                    const c = mmBubbleResizeState.corner;
+                    const minW = 140, minH = 90;
+
+                    if (c.includes('e')) {
+                        bub.w = Math.max(minW, Math.round(mmBubbleResizeState.origW + dx));
+                    }
+                    if (c.includes('s')) {
+                        bub.h = Math.max(minH, Math.round(mmBubbleResizeState.origH + dy));
+                    }
+                    if (c.includes('w')) {
+                        const nextW = Math.max(minW, Math.round(mmBubbleResizeState.origW - dx));
+                        bub.x = Math.max(12, Math.round(mmBubbleResizeState.origX + (mmBubbleResizeState.origW - nextW)));
+                        bub.w = nextW;
+                    }
+                    if (c.includes('n')) {
+                        const nextH = Math.max(minH, Math.round(mmBubbleResizeState.origH - dy));
+                        bub.y = Math.max(12, Math.round(mmBubbleResizeState.origY + (mmBubbleResizeState.origH - nextH)));
+                        bub.h = nextH;
+                    }
+
+                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
+                    if (bubEl) {
+                        bubEl.style.left = `${bub.x}px`;
+                        bubEl.style.top = `${bub.y}px`;
+                        bubEl.style.width = `${bub.w}px`;
+                        bubEl.style.height = `${bub.h}px`;
+                    }
+                    return;
+                }
+
+                if (mmBubbleDragState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    let dx = pt.x - mmBubbleDragState.startPtX;
+                    let dy = pt.y - mmBubbleDragState.startPtY;
+                    if (!mmBubbleDragState.moved && Math.hypot(dx, dy) < 3) return;
+                    if (!mmBubbleDragState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmBubbleDragState.undoPushed = true;
+                    }
+                    mmBubbleDragState.moved = true;
+
+                    const bub = mmBubbleDragState.bubble;
+                    dx = Math.max(12 - mmBubbleDragState.origX, dx);
+                    dy = Math.max(12 - mmBubbleDragState.origY, dy);
+                    bub.x = Math.round(mmBubbleDragState.origX + dx);
+                    bub.y = Math.round(mmBubbleDragState.origY + dy);
+
+                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
+                    if (bubEl) {
+                        bubEl.style.left = `${bub.x}px`;
+                        bubEl.style.top = `${bub.y}px`;
+                    }
+
+                    if (mmBubbleDragState.enclosedOrig.size > 0 && !e.altKey) {
+                        const mm = ensureProjectMindMap();
+                        mmBubbleDragState.enclosedOrig.forEach((orig, nId) => {
+                            const node = mm.nodes.find(x => x.id === nId);
+                            if (!node) return;
+                            node.x = Math.max(12, Math.round(orig.x + dx));
+                            node.y = Math.max(12, Math.round(orig.y + dy));
+                            const el = document.querySelector(`[data-mm-node="${nId}"]`);
+                            if (el) {
+                                el.style.left = `${node.x}px`;
+                                el.style.top = `${node.y}px`;
+                            }
+                        });
+                        renderMindMapSvgOnly();
+                    }
+                    return;
+                }
+
                 if (mmDragState) {
-                    const dx = (e.clientX - rect.left) - mmDragState.startPointerX;
-                    const dy = (e.clientY - rect.top) - mmDragState.startPointerY;
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmDragState.startPointerX;
+                    const dy = pt.y - mmDragState.startPointerY;
                     if (!mmDragState.moved && Math.hypot(dx, dy) < 3) return;
+                    if (!mmDragState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmDragState.undoPushed = true;
+                    }
                     mmDragState.moved = true;
                     if (mmDragState.handleEl) mmDragState.handleEl.classList.add('dragging');
 
+                    const mm = ensureProjectMindMap();
+                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize(mm);
                     const primaryOrig = mmDragState.origPositions.get(mmDragState.node.id);
-                    let rawX = Math.max(12, Math.min(rect.width - mmDragState.boxW - 12, Math.round(primaryOrig.x + dx)));
-                    let rawY = Math.max(12, Math.min(rect.height - mmDragState.boxH - 12, Math.round(primaryOrig.y + dy)));
+                    let rawX = Math.max(12, Math.min(canvasW - mmDragState.boxW - 12, Math.round(primaryOrig.x + dx)));
+                    let rawY = Math.max(12, Math.min(canvasH - mmDragState.boxH - 12, Math.round(primaryOrig.y + dy)));
 
                     if (e.shiftKey) {
                         rawX = snapMmCoord(rawX, 20);
@@ -6942,7 +7496,6 @@
                     if (Number.isFinite(minOrigX)) appliedDx = Math.max(12 - minOrigX, appliedDx);
                     if (Number.isFinite(minOrigY)) appliedDy = Math.max(12 - minOrigY, appliedDy);
 
-                    const mm = ensureProjectMindMap();
                     mmDragState.movingIds.forEach(id => {
                         const n = mm.nodes.find(item => item.id === id);
                         const orig = mmDragState.origPositions.get(id);
@@ -6959,8 +7512,10 @@
                     renderMindMapSvgOnly();
                     if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
                 } else if (mmMarqueeState) {
-                    const curX = Math.max(0, Math.min(rect.width, Math.round(e.clientX - rect.left)));
-                    const curY = Math.max(0, Math.min(rect.height, Math.round(e.clientY - rect.top)));
+                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize();
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const curX = Math.max(0, Math.min(canvasW, pt.x));
+                    const curY = Math.max(0, Math.min(canvasH, pt.y));
                     const x1 = Math.min(mmMarqueeState.startX, curX);
                     const y1 = Math.min(mmMarqueeState.startY, curY);
                     const w = Math.abs(curX - mmMarqueeState.startX);
@@ -6985,8 +7540,7 @@
                         renderMindMapNodesSelection();
                     }
                 } else if (mmDrawState) {
-                    const x = Math.round(e.clientX - rect.left);
-                    const y = Math.round(e.clientY - rect.top);
+                    const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
                     mmDrawState.points.push([x, y]);
                     const live = document.getElementById('mindMapLiveStroke');
                     if (live) {
@@ -7009,6 +7563,16 @@
                     if (targetId && targetId !== srcId) {
                         connectMindMapNodes(srcId, targetId);
                     }
+                }
+                if (mmBubbleResizeState) {
+                    const wasMoved = mmBubbleResizeState.moved;
+                    mmBubbleResizeState = null;
+                    if (wasMoved) saveDataState('');
+                }
+                if (mmBubbleDragState) {
+                    const wasMoved = mmBubbleDragState.moved;
+                    mmBubbleDragState = null;
+                    if (wasMoved) saveDataState('');
                 }
                 if (mmDragState) {
                     if (mmDragState.handleEl) mmDragState.handleEl.classList.remove('dragging');
@@ -7033,6 +7597,7 @@
                     if (live) live.setAttribute('d', '');
                     if (mmDrawState.points.length > 1) {
                         const mm = ensureProjectMindMap();
+                        pushMindMapUndoSnapshot();
                         const d = mmDrawState.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
                         mm.strokes.push({ id: 's-' + Date.now(), d, color: mmDrawState.color });
                         mmDrawState = null;
@@ -7048,6 +7613,7 @@
             if (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId)) return;
             mindMapSelectedNodeId = nodeId;
             mindMapSelectedIds = new Set([nodeId]);
+            mindMapSelectedBubbleId = null;
             renderMindMapNodesSelection();
         }
 
@@ -7063,6 +7629,8 @@
             const mm = ensureProjectMindMap();
             const node = mm.nodes.find(n => n.id === nodeId);
             if (!node) return;
+
+            mindMapSelectedBubbleId = null;
 
             if (mindMapTool === 'connect') {
                 if (!mindMapConnectSourceId) {
@@ -7091,7 +7659,6 @@
                     document.activeElement.blur();
                 }
                 if (mindMapSelectedIds.has(nodeId)) {
-                    // Defer deselection to pointerup if user doesn't drag — allows Cmd+dragging a selected group!
                     toggleOffOnClickId = nodeId;
                 } else {
                     mindMapSelectedIds.add(nodeId);
@@ -7128,9 +7695,7 @@
             }
 
             if (mindMapTool === 'select') {
-                const vp = document.getElementById('mindMapViewport');
-                if (!vp) return;
-                const rect = vp.getBoundingClientRect();
+                const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
                 const box = getMindMapNodeBox(nodeId);
                 const movingIds = new Set(mindMapSelectedIds.size > 0 ? mindMapSelectedIds : [nodeId]);
                 const origPositions = new Map();
@@ -7142,14 +7707,15 @@
                 mmDragState = {
                     node,
                     handleEl: e.target.closest('.mm-drag-handle'),
-                    startPointerX: e.clientX - rect.left,
-                    startPointerY: e.clientY - rect.top,
+                    startPointerX: pt.x,
+                    startPointerY: pt.y,
                     boxW: box.w,
                     boxH: box.h,
                     movingIds,
                     origPositions,
                     toggleOffOnClickId,
-                    moved: false
+                    moved: false,
+                    undoPushed: false
                 };
             }
         }
@@ -7162,13 +7728,20 @@
                 el.classList.toggle('ring-2', isSel);
                 el.classList.toggle('ring-sky-500', isSel);
             });
+            document.querySelectorAll('[data-mm-bubble]').forEach(el => {
+                const bid = el.getAttribute('data-mm-bubble');
+                const isSel = bid === mindMapSelectedBubbleId;
+                el.classList.toggle('mm-bubble-selected', isSel);
+                el.classList.toggle('ring-2', isSel);
+                el.classList.toggle('ring-sky-500', isSel);
+            });
             const badge = document.getElementById('mmSelectionCountBadge');
             if (badge) {
                 const count = mindMapSelectedIds.size;
                 if (count > 1) {
                     badge.textContent = currentLang === 'pt'
-                        ? `${count} selecionadas — arraste para mover juntas`
-                        : `${count} selected — drag to move together`;
+                        ? `${count} selecionadas — arraste p/ mover ou clique + Bolha`
+                        : `${count} selected — drag together or click + Bubble`;
                     badge.classList.remove('hidden');
                 } else {
                     badge.classList.add('hidden');
@@ -7204,11 +7777,14 @@
                 c1x = x1; c1y = y1 + (dy >= 0 ? bend : -bend);
                 c2x = x2; c2y = y2 - (dy >= 0 ? bend : -bend);
             }
+            // Exact midpoint (t = 0.5) along the cubic Bezier curve
+            const midX = Math.round(0.125 * x1 + 0.375 * c1x + 0.375 * c2x + 0.125 * x2);
+            const midY = Math.round(0.125 * y1 + 0.375 * c1y + 0.375 * c2y + 0.125 * y2);
             return {
                 d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`,
                 x1, y1, x2, y2,
-                midX: (x1 + x2) / 2,
-                midY: (y1 + y2) / 2
+                midX,
+                midY
             };
         }
 
@@ -7219,7 +7795,7 @@
             if (!edgesGroup || !strokesGroup) return;
             const mm = ensureProjectMindMap();
             const isOrganic = Boolean(mm.organicMode);
-            const unlinkHint = currentLang === 'pt' ? 'Clique para remover conexão' : 'Click to remove connection';
+            const unlinkHint = currentLang === 'pt' ? 'Clique para remover esta ligação' : 'Click to remove this connection';
             const defsArr = [];
 
             edgesGroup.innerHTML = mm.edges.map((ed, idx) => {
@@ -7228,23 +7804,38 @@
                 if (!fromNode || !toNode) return '';
                 const fb = getMindMapNodeBox(fromNode.id);
                 const tb = getMindMapNodeBox(toNode.id);
-                const { d, x1, y1, x2, y2 } = computeSmartEdgePath(fb, tb);
+                const { d, x1, y1, x2, y2, midX, midY } = computeSmartEdgePath(fb, tb);
                 const fromCol = escapeHtml(fromNode.color || '#0284C7');
                 const toCol = escapeHtml(toNode.color || '#0284C7');
+                const vividMidCol = MM_ORGANIC_PALETTE[idx % MM_ORGANIC_PALETTE.length];
                 const gradId = `mm-edge-grad-${idx}`;
-                defsArr.push(`
-                    <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
-                        <stop offset="0%" stop-color="${fromCol}" />
-                        <stop offset="100%" stop-color="${toCol}" />
-                    </linearGradient>`);
+
+                if (isOrganic) {
+                    defsArr.push(`
+                        <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+                            <stop offset="0%" stop-color="${fromCol}" />
+                            <stop offset="50%" stop-color="${vividMidCol}" />
+                            <stop offset="100%" stop-color="${toCol}" />
+                        </linearGradient>`);
+                } else {
+                    defsArr.push(`
+                        <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+                            <stop offset="0%" stop-color="${fromCol}" />
+                            <stop offset="100%" stop-color="${toCol}" />
+                        </linearGradient>`);
+                }
 
                 return `
                     <g class="mm-edge-group" onclick="deleteMindMapEdge('${ed.id}', event)">
                         <title>${unlinkHint}</title>
-                        <path d="${d}" fill="none" stroke="transparent" stroke-width="14" />
-                        ${isOrganic ? `<path d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round" />` : ''}
-                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="url(#${gradId})" style="color:${toCol}" stroke-width="${isOrganic ? '2.8' : '2.4'}" stroke-opacity="${isOrganic ? '0.88' : '0.72'}" stroke-linecap="round" marker-end="url(#mmArrowHead)" />
-                        ${isOrganic ? `<path class="mm-organic-pulse-path" d="${d}" fill="none" stroke="${toCol}" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.95" />` : ''}
+                        <path d="${d}" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="18" stroke-linecap="round" />
+                        ${isOrganic ? `<path d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="7" stroke-opacity="0.18" stroke-linecap="round" />` : ''}
+                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="url(#${gradId})" style="color:${toCol}" stroke-width="${isOrganic ? '2.8' : '2.4'}" stroke-opacity="${isOrganic ? '0.9' : '0.72'}" stroke-linecap="round" marker-end="url(#mmArrowHead)" />
+                        ${isOrganic ? `<path class="mm-organic-pulse-path" d="${d}" fill="none" stroke="${vividMidCol}" stroke-width="3.4" stroke-linecap="round" stroke-opacity="0.96" />` : ''}
+                        <g class="mm-edge-del-badge" transform="translate(${midX}, ${midY})">
+                            <circle r="9" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5" />
+                            <path d="M -3 -3 L 3 3 M 3 -3 L -3 3" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+                        </g>
                     </g>`;
             }).join('');
 
@@ -7253,6 +7844,53 @@
             strokesGroup.innerHTML = mm.strokes.map(st =>
                 `<path d="${escapeHtml(st.d)}" fill="none" stroke="${escapeHtml(st.color || '#0284C7')}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85" />`
             ).join('');
+        }
+
+        function renderMindMapBubblesLayer() {
+            const layer = document.getElementById('mindMapBubblesLayer');
+            if (!layer) return;
+            const mm = ensureProjectMindMap();
+            const isDark = document.documentElement.classList.contains('dark');
+            const bubPh = currentLang === 'pt' ? 'Nome do grupo...' : 'Group label...';
+            const delTip = currentLang === 'pt' ? 'Remover bolha (mantém as ideias)' : 'Remove bubble (keeps ideas)';
+
+            layer.innerHTML = (mm.bubbles || []).map(bub => {
+                const isSel = bub.id === mindMapSelectedBubbleId;
+                const rawCol = bub.color || '#0284C7';
+                const col = escapeHtml(rawCol);
+                const bgAlpha = isDark ? 0.11 : 0.06;
+                const borderAlpha = isSel ? 0.9 : 0.58;
+
+                return `
+                    <div data-mm-bubble="${bub.id}"
+                        onpointerdown="handleMindMapBubblePointerDown(event, '${bub.id}')"
+                        style="left:${bub.x}px; top:${bub.y}px; width:${bub.w}px; height:${bub.h}px; background-color:${hexToRgba(rawCol, bgAlpha)}; border-color:${hexToRgba(rawCol, borderAlpha)};"
+                        class="pointer-events-auto group/bub absolute rounded-[30px] border-2 border-dashed transition-shadow ${isSel ? 'mm-bubble-selected ring-2 ring-sky-500' : ''}">
+                        <!-- Top Group Pill Label + Delete Bubble -->
+                        <div class="absolute -top-3.5 left-5 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border shadow-2xs"
+                            style="border-color:${hexToRgba(rawCol, 0.5)};">
+                            <span class="mm-bubble-handle inline-flex items-center justify-center text-[9px] pr-0.5" style="color:${col};">
+                                <i class="fa-solid fa-grip-vertical"></i>
+                            </span>
+                            <div data-mm-bubble-edit="1" data-mm-editable="bubble" contenteditable="true" data-placeholder="${bubPh}"
+                                onfocus="mindMapSelectedBubbleId='${bub.id}'; mindMapSelectedIds.clear(); mindMapSelectedNodeId=null; renderMindMapNodesSelection();"
+                                onblur="editMindMapBubbleLabel('${bub.id}', this.textContent)"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+                                style="color:${col};"
+                                class="text-[11px] font-display font-bold tracking-tight outline-none min-w-[40px] max-w-[240px] truncate cursor-text select-text">${escapeHtml(bub.label ?? '')}</div>
+                            <button type="button" data-mm-bubble-del="1" onclick="deleteMindMapBubble('${bub.id}', event)" title="${delTip}"
+                                class="opacity-0 group-hover/bub:opacity-100 w-4 h-4 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer">
+                                <i class="fa-solid fa-xmark text-[9px]"></i>
+                            </button>
+                        </div>
+
+                        <!-- 4 Corner Resize Handles -->
+                        <span data-mm-bubble-resize="1" class="mm-bubble-resizer mm-resizer-nw" style="border-color:${col}" onpointerdown="startMindMapBubbleResize(event, '${bub.id}', 'nw')"></span>
+                        <span data-mm-bubble-resize="1" class="mm-bubble-resizer mm-resizer-ne" style="border-color:${col}" onpointerdown="startMindMapBubbleResize(event, '${bub.id}', 'ne')"></span>
+                        <span data-mm-bubble-resize="1" class="mm-bubble-resizer mm-resizer-sw" style="border-color:${col}" onpointerdown="startMindMapBubbleResize(event, '${bub.id}', 'sw')"></span>
+                        <span data-mm-bubble-resize="1" class="mm-bubble-resizer mm-resizer-se" style="border-color:${col}" onpointerdown="startMindMapBubbleResize(event, '${bub.id}', 'se')"></span>
+                    </div>`;
+            }).join('');
         }
 
         function renderMindMapPortsHtml(nodeId) {
@@ -7265,12 +7903,13 @@
             bindMindMapCanvasEvents();
             renderMindMapBoardsBar();
             updateMindMapOrganicButton();
+            updateMindMapUndoButtonState();
+            applyMindMapStageMetrics();
+            renderMindMapBubblesLayer();
+
             const nodesLayer = document.getElementById('mindMapNodesLayer');
             if (!nodesLayer) return;
             const mm = ensureProjectMindMap();
-            const isOrganic = Boolean(mm.organicMode);
-            const connectedSet = getMindMapConnectedNodeSet(mm);
-            const isDark = document.documentElement.classList.contains('dark');
             const moveAria = currentLang === 'pt' ? 'Alça de movimento. Use as setas do teclado para mover.' : 'Move handle. Use arrow keys to move.';
             const noteTip = currentLang === 'pt' ? 'Ver / editar descrição flutuante' : 'View / edit floating description';
 
@@ -7286,7 +7925,7 @@
                         <div data-mm-node="${node.id}"
                             onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
                             style="left:${node.x}px; top:${node.y}px; background: linear-gradient(135deg, ${titlePal.primary} 0%, ${titlePal.secondary} 100%); box-shadow: 0 8px 20px -6px ${hexToRgba(titlePal.primary, 0.45)};"
-                            class="group absolute min-w-[216px] sm:min-w-[232px] max-w-[380px] px-3 py-2.5 rounded-2xl border border-white/20 text-white transition-all hover:shadow-lg ${isSel ? 'mm-selected ring-2 ring-offset-2 ring-sky-500 dark:ring-offset-slate-900' : ''}">
+                            class="pointer-events-auto group absolute min-w-[216px] sm:min-w-[232px] max-w-[380px] px-3 py-2.5 rounded-2xl border border-white/20 text-white transition-all hover:shadow-lg ${isSel ? 'mm-selected ring-2 ring-offset-2 ring-sky-500 dark:ring-offset-slate-900' : ''}">
                             ${renderMindMapPortsHtml(node.id)}
                             <div class="flex items-center justify-between gap-1.5">
                                 <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
@@ -7306,31 +7945,21 @@
                         </div>`;
                 }
 
+                // Idea cards stay clean and untouched regardless of Living Colors mode (Living Colors animates only the wires!)
                 const hasDesc = Boolean(node.description && String(node.description).trim());
-                const isConnected = connectedSet.has(node.id);
-                const isLiving = isOrganic && isConnected;
-                const cardInlineStyle = isLiving
-                    ? `left:${node.x}px; top:${node.y}px; border-color:${hexToRgba(rawCol, 0.58)}; background:${isDark ? `linear-gradient(135deg, ${hexToRgba(rawCol, 0.24)} 0%, rgba(30,41,59,0.96) 85%)` : `linear-gradient(135deg, ${hexToRgba(rawCol, 0.14)} 0%, rgba(255,255,255,0.98) 85%)`}; box-shadow: 0 8px 22px -6px ${hexToRgba(rawCol, 0.36)}, 0 0 0 1px ${hexToRgba(rawCol, 0.28)};`
-                    : `left:${node.x}px; top:${node.y}px; border-top: 3px solid ${col};`;
-
                 return `
                     <div data-mm-node="${node.id}"
                         onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
                         onmouseenter="onMindMapNodeHoverEnter('${node.id}')"
                         onmouseleave="onMindMapNodeHoverLeave('${node.id}')"
-                        style="${cardInlineStyle}"
-                        class="group absolute w-[216px] sm:w-[232px] px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
+                        style="left:${node.x}px; top:${node.y}px; border-top: 3px solid ${col};"
+                        class="pointer-events-auto group absolute w-[216px] sm:w-[232px] px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
                         ${renderMindMapPortsHtml(node.id)}
                         <div class="flex items-start justify-between gap-1.5">
                             <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
                                 class="mm-drag-handle inline-flex items-center justify-center w-4 h-[17px] leading-none text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-300 shrink-0">
                                 <i class="fa-solid fa-grip-vertical text-[10px] leading-none"></i>
                             </button>
-                            ${isLiving ? `
-                                <span class="relative inline-flex items-center justify-center w-2.5 h-[17px] shrink-0">
-                                    <span class="mm-living-dot-halo absolute w-2.5 h-2.5 rounded-full" style="background:${col}"></span>
-                                    <span class="relative w-1.5 h-1.5 rounded-full" style="background:${col}"></span>
-                                </span>` : ''}
                             <div data-mm-editable="title" contenteditable="true"
                                 onfocus="handleMindMapEditableFocus(event, '${node.id}')"
                                 onblur="editMindMapNodeText('${node.id}', this.textContent)"
