@@ -261,6 +261,35 @@
         .mm-resizer-ne { top: -6px; right: -6px; cursor: nesw-resize; }
         .mm-resizer-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
         .mm-resizer-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+        .mm-node-resizer-r {
+            position: absolute;
+            top: 8px;
+            bottom: 8px;
+            right: -1px;
+            width: 8px;
+            cursor: ew-resize;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .mm-node-resizer-r::after {
+            content: '';
+            width: 3px;
+            height: 16px;
+            border-radius: 9999px;
+            background: var(--wd-accent);
+            opacity: 0.7;
+        }
+        [data-mm-node]:hover .mm-node-resizer-r,
+        [data-mm-node].mm-selected .mm-node-resizer-r {
+            opacity: 1;
+        }
         #mmUndoBtn[aria-disabled="true"] {
             opacity: 0.45;
             cursor: not-allowed;
@@ -5955,6 +5984,7 @@
         let mindMapListenersBound = false;
         let mmZoom = 1;
         let mmDragState = null;
+        let mmNodeResizeState = null;
         let mmBubbleDragState = null;
         let mmBubbleResizeState = null;
         let mmDrawState = null;
@@ -6618,6 +6648,50 @@
                 moved: false,
                 undoPushed: false
             };
+        }
+
+        function startMindMapNodeResize(e, nodeId) {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            const el = document.querySelector(`[data-mm-node="${nodeId}"]`);
+            const origW = el ? el.offsetWidth : (node.width || 232);
+            const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+            mindMapSelectedNodeId = nodeId;
+            mindMapSelectedIds = new Set([nodeId]);
+            renderMindMapNodesSelection();
+            mmNodeResizeState = {
+                node,
+                startPtX: pt.x,
+                origW,
+                moved: false,
+                undoPushed: false
+            };
+        }
+
+        function autoFitMindMapNodeWidth(e, nodeId) {
+            if (e) { e.stopPropagation(); e.preventDefault(); }
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            const textEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="title"]`);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (ctx && textEl) {
+                const cs = getComputedStyle(textEl);
+                ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+                const measured = Math.ceil(ctx.measureText(node.text || '').width);
+                const extraChrome = node.type === 'title' ? 76 : 92;
+                const idealW = Math.max(180, Math.min(560, measured + extraChrome));
+                if (idealW !== node.width) {
+                    pushMindMapUndoSnapshot();
+                    node.width = idealW;
+                    saveDataState('');
+                }
+            }
         }
 
         function startMindMapBubbleResize(e, bubbleId, corner) {
@@ -7378,6 +7452,26 @@
                     return;
                 }
 
+                if (mmNodeResizeState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmNodeResizeState.startPtX;
+                    if (!mmNodeResizeState.moved && Math.abs(dx) < 2) return;
+                    if (!mmNodeResizeState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmNodeResizeState.undoPushed = true;
+                    }
+                    mmNodeResizeState.moved = true;
+                    const nextW = Math.max(160, Math.min(560, Math.round(mmNodeResizeState.origW + dx)));
+                    mmNodeResizeState.node.width = nextW;
+                    const el = document.querySelector(`[data-mm-node="${mmNodeResizeState.node.id}"]`);
+                    if (el) el.style.width = `${nextW}px`;
+                    renderMindMapSvgOnly();
+                    if (mmFloatingDescNodeId === mmNodeResizeState.node.id) {
+                        positionMindMapFloatingDesc(mmFloatingDescNodeId);
+                    }
+                    return;
+                }
+
                 if (mmBubbleResizeState) {
                     const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
                     const dx = pt.x - mmBubbleResizeState.startPtX;
@@ -7564,6 +7658,11 @@
                         connectMindMapNodes(srcId, targetId);
                     }
                 }
+                if (mmNodeResizeState) {
+                    const wasMoved = mmNodeResizeState.moved;
+                    mmNodeResizeState = null;
+                    if (wasMoved) saveDataState('');
+                }
                 if (mmBubbleResizeState) {
                     const wasMoved = mmBubbleResizeState.moved;
                     mmBubbleResizeState = null;
@@ -7620,10 +7719,11 @@
         function handleMindMapNodePointerDown(e, nodeId) {
             if (e.button !== undefined && e.button !== 0) return;
             const isPort = e.target.closest('.mm-port');
+            const isNodeResize = e.target.closest('[data-mm-node-resize]');
             const isDeleteBtn = e.target.closest('[data-mm-delete]');
             const isDescToggleBtn = e.target.closest('[data-mm-toggle-desc]');
             const isEditable = e.target.closest('[data-mm-editable]');
-            if (isPort || isDeleteBtn || isDescToggleBtn) return;
+            if (isPort || isNodeResize || isDeleteBtn || isDescToggleBtn) return;
 
             e.stopPropagation();
             const mm = ensureProjectMindMap();
@@ -7912,21 +8012,26 @@
             const mm = ensureProjectMindMap();
             const moveAria = currentLang === 'pt' ? 'Alça de movimento. Use as setas do teclado para mover.' : 'Move handle. Use arrow keys to move.';
             const noteTip = currentLang === 'pt' ? 'Ver / editar descrição flutuante' : 'View / edit floating description';
+            const resizeTip = currentLang === 'pt' ? 'Arraste para esticar largura (duplo clique ajusta ao texto)' : 'Drag to stretch width (double-click to auto-fit)';
 
             nodesLayer.innerHTML = mm.nodes.map(node => {
                 const isSel = mindMapSelectedIds.has(node.id) || node.id === mindMapSelectedNodeId || node.id === mindMapConnectSourceId;
                 const rawCol = node.color || '#0284C7';
                 const col = escapeHtml(rawCol);
                 const isTitle = node.type === 'title';
+                const customWidthStyle = node.width ? `width:${node.width}px; max-width:none;` : '';
 
                 if (isTitle) {
                     const titlePal = computeProjectAccentPalette(rawCol);
                     return `
                         <div data-mm-node="${node.id}"
                             onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
-                            style="left:${node.x}px; top:${node.y}px; background: linear-gradient(135deg, ${titlePal.primary} 0%, ${titlePal.secondary} 100%); box-shadow: 0 8px 20px -6px ${hexToRgba(titlePal.primary, 0.45)};"
-                            class="pointer-events-auto group absolute min-w-[216px] sm:min-w-[232px] max-w-[380px] px-3 py-2.5 rounded-2xl border border-white/20 text-white transition-all hover:shadow-lg ${isSel ? 'mm-selected ring-2 ring-offset-2 ring-sky-500 dark:ring-offset-slate-900' : ''}">
+                            style="left:${node.x}px; top:${node.y}px; ${customWidthStyle} background: linear-gradient(135deg, ${titlePal.primary} 0%, ${titlePal.secondary} 100%); box-shadow: 0 8px 20px -6px ${hexToRgba(titlePal.primary, 0.45)};"
+                            class="pointer-events-auto group absolute min-w-[216px] sm:min-w-[232px] max-w-[380px] px-3 py-2.5 rounded-2xl border border-white/20 text-white transition-shadow hover:shadow-lg ${isSel ? 'mm-selected ring-2 ring-offset-2 ring-sky-500 dark:ring-offset-slate-900' : ''}">
                             ${renderMindMapPortsHtml(node.id)}
+                            <span data-mm-node-resize="1" class="mm-node-resizer-r" title="${resizeTip}"
+                                onpointerdown="startMindMapNodeResize(event, '${node.id}')"
+                                ondblclick="autoFitMindMapNodeWidth(event, '${node.id}')"></span>
                             <div class="flex items-center justify-between gap-1.5">
                                 <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
                                     class="mm-drag-handle inline-flex items-center justify-center w-4 h-[18px] leading-none text-white/55 hover:text-white transition-colors shrink-0">
@@ -7952,9 +8057,12 @@
                         onpointerdown="handleMindMapNodePointerDown(event, '${node.id}')"
                         onmouseenter="onMindMapNodeHoverEnter('${node.id}')"
                         onmouseleave="onMindMapNodeHoverLeave('${node.id}')"
-                        style="left:${node.x}px; top:${node.y}px; border-top: 3px solid ${col};"
-                        class="pointer-events-auto group absolute w-[216px] sm:w-[232px] px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-all ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
+                        style="left:${node.x}px; top:${node.y}px; ${customWidthStyle} border-top: 3px solid ${col};"
+                        class="pointer-events-auto group absolute ${node.width ? '' : 'w-[216px] sm:w-[232px]'} px-3 py-2.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700 shadow-md hover:shadow-lg transition-shadow ${isSel ? 'mm-selected ring-2 ring-sky-500' : ''}">
                         ${renderMindMapPortsHtml(node.id)}
+                        <span data-mm-node-resize="1" class="mm-node-resizer-r" title="${resizeTip}"
+                            onpointerdown="startMindMapNodeResize(event, '${node.id}')"
+                            ondblclick="autoFitMindMapNodeWidth(event, '${node.id}')"></span>
                         <div class="flex items-start justify-between gap-1.5">
                             <button type="button" aria-label="${moveAria}" onkeydown="handleMindMapHandleKeyDown(event, '${node.id}')"
                                 class="mm-drag-handle inline-flex items-center justify-center w-4 h-[17px] leading-none text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-300 shrink-0">
