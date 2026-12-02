@@ -1569,6 +1569,11 @@
                                     <i class="fa-solid fa-grip-lines-vertical wd-theme-text text-[10px]"></i>
                                     <span data-i18n="mm_align_v">Align V</span>
                                 </button>
+                                <button type="button" onclick="matchMindMapNodesWidth()" title="Match width of all selected cards"
+                                    class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+                                    <i class="fa-solid fa-arrows-left-right wd-theme-text text-[10px]"></i>
+                                    <span data-i18n="mm_same_w">Same W</span>
+                                </button>
                                 <button type="button" onclick="autoLayoutMindMap(true)" title="Auto-organize tree hierarchy"
                                     class="px-2.5 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
                                     <i class="fa-solid fa-sitemap wd-theme-text text-[10px]"></i>
@@ -2646,6 +2651,7 @@
                 mm_add_bubble: 'Add Bubble',
                 mm_align_h: 'Align H',
                 mm_align_v: 'Align V',
+                mm_same_w: 'Same W',
                 mm_organic: 'Living Colors',
                 mm_zoom_fit: 'Fit',
                 take_tour: 'Take a Tour',
@@ -2864,6 +2870,7 @@
                 mm_add_bubble: 'Bolha',
                 mm_align_h: 'Alinhar H',
                 mm_align_v: 'Alinhar V',
+                mm_same_w: 'Igualar W',
                 mm_organic: 'Cores Vivas',
                 mm_zoom_fit: 'Ajustar',
                 take_tour: 'Take a Tour',
@@ -6660,11 +6667,16 @@
             const el = document.querySelector(`[data-mm-node="${nodeId}"]`);
             const origW = el ? el.offsetWidth : (node.width || 232);
             const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+            // Keep multi-selection intact if this node is part of a selected group so all selected cards resize together!
+            const resizingIds = (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId))
+                ? new Set(mindMapSelectedIds)
+                : new Set([nodeId]);
             mindMapSelectedNodeId = nodeId;
-            mindMapSelectedIds = new Set([nodeId]);
+            mindMapSelectedIds = new Set(resizingIds);
             renderMindMapNodesSelection();
             mmNodeResizeState = {
                 node,
+                resizingIds,
                 startPtX: pt.x,
                 origW,
                 moved: false,
@@ -6672,12 +6684,8 @@
             };
         }
 
-        function autoFitMindMapNodeWidth(e, nodeId) {
-            if (e) { e.stopPropagation(); e.preventDefault(); }
-            const mm = ensureProjectMindMap();
-            const node = mm.nodes.find(n => n.id === nodeId);
-            if (!node) return;
-            const textEl = document.querySelector(`[data-mm-node="${nodeId}"] [data-mm-editable="title"]`);
+        function measureIdealMindMapNodeWidth(node) {
+            const textEl = document.querySelector(`[data-mm-node="${node.id}"] [data-mm-editable="title"]`);
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
             if (ctx && textEl) {
@@ -6685,13 +6693,44 @@
                 ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
                 const measured = Math.ceil(ctx.measureText(node.text || '').width);
                 const extraChrome = node.type === 'title' ? 76 : 92;
-                const idealW = Math.max(180, Math.min(560, measured + extraChrome));
-                if (idealW !== node.width) {
-                    pushMindMapUndoSnapshot();
-                    node.width = idealW;
-                    saveDataState('');
-                }
+                return Math.max(180, Math.min(560, measured + extraChrome));
             }
+            return node.width || 232;
+        }
+
+        function autoFitMindMapNodeWidth(e, nodeId) {
+            if (e) { e.stopPropagation(); e.preventDefault(); }
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            const targets = (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId))
+                ? mm.nodes.filter(n => mindMapSelectedIds.has(n.id))
+                : [node];
+            const idealW = Math.max(...targets.map(n => measureIdealMindMapNodeWidth(n)));
+            let changed = false;
+            targets.forEach(n => { if (n.width !== idealW) changed = true; });
+            if (changed) {
+                pushMindMapUndoSnapshot();
+                targets.forEach(n => { n.width = idealW; });
+                saveDataState('');
+            }
+        }
+
+        function matchMindMapNodesWidth() {
+            const mm = ensureProjectMindMap();
+            let targets = mm.nodes.filter(n => mindMapSelectedIds.has(n.id));
+            if (targets.length < 2) {
+                targets = mm.nodes.filter(n => n.type !== 'title');
+            }
+            if (targets.length < 2) return;
+            const maxW = Math.max(...targets.map(n => {
+                const el = document.querySelector(`[data-mm-node="${n.id}"]`);
+                return el ? el.offsetWidth : (n.width || 232);
+            }));
+            pushMindMapUndoSnapshot();
+            targets.forEach(n => { n.width = maxW; });
+            announceMindMapMove(currentLang === 'pt' ? `Largura igualada (${maxW}px)` : `Matched width (${maxW}px)`);
+            saveDataState('');
         }
 
         function startMindMapBubbleResize(e, bubbleId, corner) {
@@ -7461,12 +7500,57 @@
                         mmNodeResizeState.undoPushed = true;
                     }
                     mmNodeResizeState.moved = true;
-                    const nextW = Math.max(160, Math.min(560, Math.round(mmNodeResizeState.origW + dx)));
-                    mmNodeResizeState.node.width = nextW;
-                    const el = document.querySelector(`[data-mm-node="${mmNodeResizeState.node.id}"]`);
-                    if (el) el.style.width = `${nextW}px`;
+                    let nextW = Math.max(160, Math.min(560, Math.round(mmNodeResizeState.origW + dx)));
+
+                    // Magnetic snap to other cards' right edges AND matching widths + dashed vertical guide line
+                    const mm = ensureProjectMindMap();
+                    const activeNode = mmNodeResizeState.node;
+                    const activeBox = getMindMapNodeBox(activeNode.id);
+                    const rawRight = activeNode.x + nextW;
+                    const snapThreshold = 8;
+                    let bestDiff = snapThreshold + 1;
+                    let guideX = null;
+
+                    mm.nodes.forEach(other => {
+                        if (mmNodeResizeState.resizingIds.has(other.id)) return;
+                        const ob = getMindMapNodeBox(other.id);
+                        // 1) Align right edge with another card's right edge
+                        const diffRight = Math.abs(rawRight - ob.right);
+                        if (diffRight <= snapThreshold && diffRight < bestDiff) {
+                            bestDiff = diffRight;
+                            nextW = Math.max(160, Math.min(560, Math.round(ob.right - activeNode.x)));
+                            guideX = {
+                                x: Math.round(ob.right),
+                                y1: Math.min(activeBox.y, ob.y) - 18,
+                                y2: Math.max(activeBox.bottom, ob.bottom) + 18
+                            };
+                        }
+                        // 2) Match exact width of another card (even in a different column)
+                        const diffW = Math.abs(nextW - ob.w);
+                        if (diffW <= snapThreshold && diffW < bestDiff) {
+                            bestDiff = diffW;
+                            nextW = ob.w;
+                            guideX = {
+                                x: Math.round(activeNode.x + nextW),
+                                y1: activeBox.y - 18,
+                                y2: activeBox.bottom + 18
+                            };
+                        }
+                    });
+
+                    mmNodeResizeState.resizingIds.forEach(id => {
+                        const target = mm.nodes.find(n => n.id === id);
+                        if (!target) return;
+                        target.width = nextW;
+                        const el = document.querySelector(`[data-mm-node="${id}"]`);
+                        if (el) {
+                            el.style.width = `${nextW}px`;
+                            el.style.maxWidth = 'none';
+                        }
+                    });
+                    renderMindMapGuides(guideX, null);
                     renderMindMapSvgOnly();
-                    if (mmFloatingDescNodeId === mmNodeResizeState.node.id) {
+                    if (mmFloatingDescNodeId && mmNodeResizeState.resizingIds.has(mmFloatingDescNodeId)) {
                         positionMindMapFloatingDesc(mmFloatingDescNodeId);
                     }
                     return;
@@ -7661,6 +7745,7 @@
                 if (mmNodeResizeState) {
                     const wasMoved = mmNodeResizeState.moved;
                     mmNodeResizeState = null;
+                    renderMindMapGuides(null, null);
                     if (wasMoved) saveDataState('');
                 }
                 if (mmBubbleResizeState) {
@@ -8201,97 +8286,6 @@
             editingTaskId = taskId;
             const bucketSelect = document.getElementById('modalTaskBucket');
             bucketSelect.innerHTML = plannerData.buckets.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-            const assigneeSelect = document.getElementById('modalTaskAssignee');
-            assigneeSelect.innerHTML = `<option value="">${t('unassigned')}</option>` + plannerData.members.map(m => `<option value="${m.id}">${m.fullName}</option>`).join('');
-            const headerBadge = document.getElementById('modalHeaderBadge');
-
-            if (taskId) {
-                const task = plannerData.tasks.find(t => t.id === taskId);
-                if (!task) return;
-                if (headerBadge) headerBadge.textContent = 'Edit Deliverable';
-                document.getElementById('modalTaskTitle').value = task.title;
-                bucketSelect.value = task.bucketId;
-                setModalStatus(task.status || 'Not started');
-                setModalPriority(task.priority || 'Medium');
-                assigneeSelect.value = getTaskAssignees(task)[0] || '';
-                document.getElementById('modalTaskStart').value = task.startDate || '';
-                document.getElementById('modalTaskFinish').value = task.finishDate || '';
-                document.getElementById('modalTaskDue').value = task.dueDate || '';
-                document.getElementById('modalTaskGoal').value = task.goals || '';
-                document.getElementById('modalTaskNotes').value = task.notes || '';
-                modalTempLabels = [...(task.labels || [])];
-                modalTempChecklist = JSON.parse(JSON.stringify(task.checklist || []));
-                document.getElementById('btnDeleteTaskModal').classList.remove('hidden');
-            } else {
-                if (headerBadge) headerBadge.textContent = 'New Deliverable';
-                document.getElementById('modalTaskTitle').value = '';
-                bucketSelect.value = (presetField === 'bucketId' && presetValue) ? presetValue : (plannerData.buckets[0]?.id || '');
-                setModalStatus((presetField === 'status' && presetValue) ? presetValue : 'Not started');
-                setModalPriority((presetField === 'priority' && presetValue) ? presetValue : 'Medium');
-                assigneeSelect.value = (presetField === 'assignedTo' && presetValue) ? presetValue : (activeUserId || '');
-                document.getElementById('modalTaskStart').value = '';
-                document.getElementById('modalTaskFinish').value = '';
-                document.getElementById('modalTaskDue').value = '';
-                document.getElementById('modalTaskGoal').value = '';
-                document.getElementById('modalTaskNotes').value = '';
-                modalTempLabels = [];
-                modalTempChecklist = [];
-                document.getElementById('btnDeleteTaskModal').classList.add('hidden');
-            }
-            renderModalLabels();
-            toggleTagManagerPanel(false);
-            renderModalChecklist();
-            const modal = document.getElementById('taskModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeTaskModal() {
-            document.getElementById('taskModal').classList.add('hidden');
-            document.getElementById('taskModal').classList.remove('flex');
-            toggleTagManagerPanel(false);
-            editingTaskId = null;
-        }
-
-        const TAG_COLOR_PRESETS = [
-            { name: 'Sky',     bg: '#E0F2FE', text: '#0369A1', dot: '#0284C7' },
-            { name: 'Emerald', bg: '#DCFCE7', text: '#166534', dot: '#10B981' },
-            { name: 'Amber',   bg: '#FEF3C7', text: '#92400E', dot: '#F59E0B' },
-            { name: 'Rose',    bg: '#FEE2E2', text: '#991B1B', dot: '#EF4444' },
-            { name: 'Pink',    bg: '#FCE7F3', text: '#9D174D', dot: '#EC4899' },
-            { name: 'Violet',  bg: '#EDE9FE', text: '#5B21B6', dot: '#8B5CF6' },
-            { name: 'Cyan',    bg: '#CFFAFE', text: '#155E75', dot: '#06B6D4' },
-            { name: 'Slate',   bg: '#F1F5F9', text: '#334155', dot: '#64748B' }
-        ];
-        let selectedNewTagColor = { bg: '#E0F2FE', text: '#0369A1', dot: '#0284C7' };
-
-        function hexToSoftBgAndText(hex) {
-            const clean = hex.replace('#', '');
-            const r = parseInt(clean.substring(0, 2), 16);
-            const g = parseInt(clean.substring(2, 4), 16);
-            const b = parseInt(clean.substring(4, 6), 16);
-            const bg = `rgba(${r}, ${g}, ${b}, 0.14)`;
-            return { bg, text: hex, dot: hex };
-        }
-
-        function toggleTagManagerPanel(forceState = null) {
-            const panel = document.getElementById('tagManagerPanel');
-            if (!panel) return;
-            const willOpen = forceState !== null ? forceState : panel.classList.contains('hidden');
-            if (willOpen) {
-                panel.classList.remove('hidden');
-                renderTagSwatches();
-                updateNewTagPreview();
-                renderTagManagerExistingList();
-                setTimeout(() => document.getElementById('newTagNameInput')?.focus(), 40);
-            } else {
-                panel.classList.add('hidden');
-            }
-        }
-
-        function renderTagSwatches() {
-            const container = document.getElementById('newTagColorSwatches');
-            if (!container) return;
             container.innerHTML = TAG_COLOR_PRESETS.map((preset, idx) => {
                 const isSelected = selectedNewTagColor.bg === preset.bg && selectedNewTagColor.text === preset.text;
                 return `<button type="button" onclick="selectTagColorPreset(${idx})" title="${preset.name}"
