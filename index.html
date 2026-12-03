@@ -6638,13 +6638,24 @@
             renderMindMapNodesSelection();
 
             const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-            // Collect nodes currently enclosed inside the bubble so moving the bubble moves its group naturally (hold Alt/Option to move bubble frame alone)
+            // Collect nodes and smaller nested bubbles currently enclosed inside this bubble (hold Alt/Option to move bubble frame alone)
             const enclosedOrig = new Map();
+            const enclosedBubblesOrig = new Map();
             if (!e.altKey) {
                 mm.nodes.forEach(n => {
                     const nb = getMindMapNodeBox(n.id);
                     if (nb.cx >= bub.x && nb.cx <= bub.x + bub.w && nb.cy >= bub.y && nb.cy <= bub.y + bub.h) {
                         enclosedOrig.set(n.id, { x: n.x, y: n.y });
+                    }
+                });
+                const bubArea = (bub.w || 300) * (bub.h || 200);
+                (mm.bubbles || []).forEach(other => {
+                    if (other.id === bub.id) return;
+                    const otherArea = (other.w || 300) * (other.h || 200);
+                    const ocx = other.x + (other.w || 300) / 2;
+                    const ocy = other.y + (other.h || 200) / 2;
+                    if (otherArea < bubArea && ocx >= bub.x && ocx <= bub.x + bub.w && ocy >= bub.y && ocy <= bub.y + bub.h) {
+                        enclosedBubblesOrig.set(other.id, { x: other.x, y: other.y });
                     }
                 });
             }
@@ -6656,6 +6667,7 @@
                 origX: bub.x,
                 origY: bub.y,
                 enclosedOrig,
+                enclosedBubblesOrig,
                 moved: false,
                 undoPushed: false
             };
@@ -7624,6 +7636,21 @@
                         bubEl.style.top = `${bub.y}px`;
                     }
 
+                    if (mmBubbleDragState.enclosedBubblesOrig && mmBubbleDragState.enclosedBubblesOrig.size > 0 && !e.altKey) {
+                        const mm = ensureProjectMindMap();
+                        mmBubbleDragState.enclosedBubblesOrig.forEach((orig, bId) => {
+                            const childBub = (mm.bubbles || []).find(x => x.id === bId);
+                            if (!childBub) return;
+                            childBub.x = Math.max(12, Math.round(orig.x + dx));
+                            childBub.y = Math.max(12, Math.round(orig.y + dy));
+                            const el = document.querySelector(`[data-mm-bubble="${bId}"]`);
+                            if (el) {
+                                el.style.left = `${childBub.x}px`;
+                                el.style.top = `${childBub.y}px`;
+                            }
+                        });
+                    }
+
                     if (mmBubbleDragState.enclosedOrig.size > 0 && !e.altKey) {
                         const mm = ensureProjectMindMap();
                         mmBubbleDragState.enclosedOrig.forEach((orig, nId) => {
@@ -8035,7 +8062,12 @@
             const bubPh = currentLang === 'pt' ? 'Nome do grupo...' : 'Group label...';
             const delTip = currentLang === 'pt' ? 'Remover bolha (mantém as ideias)' : 'Remove bubble (keeps ideas)';
 
-            layer.innerHTML = (mm.bubbles || []).map(bub => {
+            // Render larger bubbles in the back and smaller nested bubbles on top so inner bubbles are always clickable/draggable
+            const sortedBubbles = [...(mm.bubbles || [])].sort((a, b) =>
+                ((b.w || 300) * (b.h || 200)) - ((a.w || 300) * (a.h || 200))
+            );
+
+            layer.innerHTML = sortedBubbles.map((bub, zIdx) => {
                 const isSel = bub.id === mindMapSelectedBubbleId;
                 const rawCol = bub.color || '#0284C7';
                 const col = escapeHtml(rawCol);
@@ -8045,7 +8077,7 @@
                 return `
                     <div data-mm-bubble="${bub.id}"
                         onpointerdown="handleMindMapBubblePointerDown(event, '${bub.id}')"
-                        style="left:${bub.x}px; top:${bub.y}px; width:${bub.w}px; height:${bub.h}px; background-color:${hexToRgba(rawCol, bgAlpha)}; border-color:${hexToRgba(rawCol, borderAlpha)};"
+                        style="left:${bub.x}px; top:${bub.y}px; width:${bub.w}px; height:${bub.h}px; z-index:${zIdx + 1}; background-color:${hexToRgba(rawCol, bgAlpha)}; border-color:${hexToRgba(rawCol, borderAlpha)};"
                         class="pointer-events-auto group/bub absolute rounded-[30px] border-2 border-dashed transition-shadow ${isSel ? 'mm-bubble-selected ring-2 ring-sky-500' : ''}">
                         <!-- Top Group Pill Label + Delete Bubble -->
                         <div class="absolute -top-3.5 left-5 flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border shadow-2xs"
