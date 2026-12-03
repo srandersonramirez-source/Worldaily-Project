@@ -1232,11 +1232,11 @@
                             </button>
                         </div>
                         <div class="px-3 py-2 bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-slate-800 rounded-xl flex items-center gap-2 shadow-2xs">
-                            <span class="w-5 h-5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-xs shrink-0">+</span>
+                            <button type="button" onclick="const mInp=document.getElementById('quickMobileTaskInput'); if(mInp && mInp.value.trim()) handleQuickGridAddTask(mInp); else openTaskModal();" class="w-5 h-5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-xs shrink-0 cursor-pointer">+</button>
                             <input id="quickMobileTaskInput" type="text" data-i18n-placeholder="quick_add_mobile" placeholder="Quick add task (Enter)..."
                                 onkeydown="if(event.key==='Enter') handleQuickGridAddTask(this)"
                                 class="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 font-medium bg-transparent outline-none" />
-                            <button onclick="handleQuickGridAddTask(document.getElementById('quickMobileTaskInput'))" data-i18n="add_btn" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60">Add</button>
+                            <button type="button" onclick="const mInp=document.getElementById('quickMobileTaskInput'); if(mInp && mInp.value.trim()) handleQuickGridAddTask(mInp); else openTaskModal();" data-i18n="add_btn" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 cursor-pointer">Add</button>
                         </div>
                     </div>
 
@@ -1269,11 +1269,12 @@
 
                         <!-- Quick Add Row -->
                         <div class="px-5 py-3 bg-slate-50/60 dark:bg-slate-800/30 border-t border-slate-200/60 dark:border-slate-800 flex items-center gap-3">
-                            <span class="w-6 h-6 rounded-lg wd-theme-soft flex items-center justify-center font-bold text-sm">+</span>
+                            <button type="button" onclick="const dInp=document.getElementById('quickGridTaskInput'); if(dInp && dInp.value.trim()) handleQuickGridAddTask(dInp); else openTaskModal();" class="w-6 h-6 rounded-lg wd-theme-soft hover:brightness-95 flex items-center justify-center font-bold text-sm cursor-pointer shrink-0 transition">+</button>
                             <input id="quickGridTaskInput" type="text" data-i18n-placeholder="quick_add_desktop" placeholder="Quickly add a new task (press Enter)..."
                                 onkeydown="if(event.key==='Enter') handleQuickGridAddTask(this)"
                                 class="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 font-medium bg-transparent outline-none" />
-                            <button onclick="openTaskModal()" class="w-[178px] text-right text-xs wd-theme-text hover:underline font-medium whitespace-nowrap">
+                            <button type="button" onclick="const dInp=document.getElementById('quickGridTaskInput'); if(dInp && dInp.value.trim()) handleQuickGridAddTask(dInp); else openTaskModal();" data-i18n="add_btn" class="text-[11px] font-semibold wd-theme-soft hover:brightness-95 px-2.5 py-1 rounded-lg transition cursor-pointer shrink-0">Add</button>
+                            <button type="button" onclick="const dInp=document.getElementById('quickGridTaskInput'); const pre=dInp?dInp.value.trim():''; if(dInp) dInp.value=''; openTaskModal(null, pre ? 'title' : null, pre || null);" class="w-[178px] text-right text-xs wd-theme-text hover:underline font-medium whitespace-nowrap cursor-pointer">
                                 <span data-i18n="open_full_form">Open full form</span> <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i>
                             </button>
                         </div>
@@ -1759,6 +1760,7 @@
                 <!-- Title + Goal Hero Block -->
                 <div class="space-y-2.5">
                     <input id="modalTaskTitle" type="text" data-i18n-placeholder="modal_task_title_ph" placeholder="Enter task title..."
+                        onkeydown="if(event.key==='Enter'){event.preventDefault(); saveTaskFromModal();}"
                         class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white bg-transparent w-full outline-none placeholder-slate-300 dark:placeholder-slate-600 focus:text-sky-600 dark:focus:text-sky-400 transition" />
 
                     <!-- Labels Row + Inline Tag Studio -->
@@ -4276,10 +4278,18 @@
             if (!inputEl) return;
             const title = inputEl.value.trim();
             if (!title) return;
+            if (!Array.isArray(plannerData.tasks)) plannerData.tasks = [];
+            if (!Array.isArray(plannerData.buckets) || plannerData.buckets.length === 0) {
+                plannerData.buckets = [{ id: 'b-backlog', name: 'To do', dot: '#0284C7' }];
+            }
+            const membersList = Array.isArray(plannerData.members) ? plannerData.members : (workspaceStore.members || []);
+            const validAssignee = (currentFilterId !== 'ALL' && membersList.some(m => m.id === currentFilterId))
+                ? currentFilterId
+                : ((activeUserId && membersList.some(m => m.id === activeUserId)) ? activeUserId : '');
             plannerData.tasks.push({
                 id: 't-' + Date.now(),
                 title,
-                assignedTo: activeUserId ? [activeUserId] : [],
+                assignedTo: validAssignee ? [validAssignee] : [],
                 startDate: '',
                 finishDate: '',
                 dueDate: '',
@@ -8312,8 +8322,134 @@
 
         function openTaskModal(taskId = null, presetField = null, presetValue = null) {
             editingTaskId = taskId;
+            if (!Array.isArray(plannerData.buckets) || plannerData.buckets.length === 0) {
+                plannerData.buckets = [{ id: 'b-backlog', name: 'To do', dot: '#0284C7' }];
+            }
+            if (!Array.isArray(plannerData.tasks)) plannerData.tasks = [];
+            const membersList = Array.isArray(plannerData.members) ? plannerData.members : (workspaceStore.members || []);
+
             const bucketSelect = document.getElementById('modalTaskBucket');
-            bucketSelect.innerHTML = plannerData.buckets.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            if (bucketSelect) {
+                bucketSelect.innerHTML = plannerData.buckets.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join('');
+            }
+            const assigneeSelect = document.getElementById('modalTaskAssignee');
+            if (assigneeSelect) {
+                assigneeSelect.innerHTML = `<option value="">${escapeHtml(t('unassigned'))}</option>` + membersList.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.fullName)}</option>`).join('');
+            }
+            const headerBadge = document.getElementById('modalHeaderBadge');
+            const deleteBtn = document.getElementById('btnDeleteTaskModal');
+            const chkInput = document.getElementById('newChecklistItemInput');
+            if (chkInput) chkInput.value = '';
+
+            if (taskId) {
+                const task = plannerData.tasks.find(tk => tk.id === taskId);
+                if (!task) return;
+                if (headerBadge) headerBadge.textContent = currentLang === 'pt' ? 'Editar Tarefa' : 'Edit Deliverable';
+                document.getElementById('modalTaskTitle').value = task.title || '';
+                if (bucketSelect) {
+                    const hasBucket = plannerData.buckets.some(b => b.id === task.bucketId);
+                    bucketSelect.value = hasBucket ? task.bucketId : (plannerData.buckets[0]?.id || '');
+                }
+                setModalStatus(task.status || 'Not started');
+                setModalPriority(task.priority || 'Medium');
+                if (assigneeSelect) {
+                    const firstAssig = getTaskAssignees(task)[0] || '';
+                    assigneeSelect.value = membersList.some(m => m.id === firstAssig) ? firstAssig : '';
+                }
+                document.getElementById('modalTaskStart').value = task.startDate || '';
+                document.getElementById('modalTaskFinish').value = task.finishDate || '';
+                document.getElementById('modalTaskDue').value = task.dueDate || '';
+                document.getElementById('modalTaskGoal').value = task.goals || '';
+                document.getElementById('modalTaskNotes').value = task.notes || '';
+                modalTempLabels = [...(task.labels || [])];
+                modalTempChecklist = JSON.parse(JSON.stringify(task.checklist || []));
+                if (deleteBtn) deleteBtn.classList.remove('hidden');
+            } else {
+                if (headerBadge) headerBadge.textContent = currentLang === 'pt' ? 'Nova Tarefa' : 'New Deliverable';
+                document.getElementById('modalTaskTitle').value = (presetField === 'title' && presetValue) ? presetValue : '';
+                if (bucketSelect) {
+                    const hasPresetBucket = presetField === 'bucketId' && presetValue && plannerData.buckets.some(b => b.id === presetValue);
+                    bucketSelect.value = hasPresetBucket ? presetValue : (plannerData.buckets[0]?.id || '');
+                }
+                setModalStatus((presetField === 'status' && presetValue) ? presetValue : 'Not started');
+                setModalPriority((presetField === 'priority' && presetValue) ? presetValue : 'Medium');
+                if (assigneeSelect) {
+                    const defaultAssignee = (presetField === 'assignedTo' && presetValue && membersList.some(m => m.id === presetValue))
+                        ? presetValue
+                        : ((currentFilterId !== 'ALL' && membersList.some(m => m.id === currentFilterId))
+                            ? currentFilterId
+                            : ((activeUserId && membersList.some(m => m.id === activeUserId)) ? activeUserId : ''));
+                    assigneeSelect.value = defaultAssignee;
+                }
+                document.getElementById('modalTaskStart').value = (presetField === 'startDate' && presetValue) ? presetValue : '';
+                document.getElementById('modalTaskFinish').value = '';
+                document.getElementById('modalTaskDue').value = (presetField === 'dueDate' && presetValue) ? presetValue : '';
+                document.getElementById('modalTaskGoal').value = '';
+                document.getElementById('modalTaskNotes').value = '';
+                modalTempLabels = [];
+                modalTempChecklist = [];
+                if (deleteBtn) deleteBtn.classList.add('hidden');
+            }
+            renderModalLabels();
+            toggleTagManagerPanel(false);
+            renderModalChecklist();
+            const modal = document.getElementById('taskModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            setTimeout(() => document.getElementById('modalTaskTitle')?.focus(), 40);
+        }
+
+        function closeTaskModal() {
+            const modal = document.getElementById('taskModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            toggleTagManagerPanel(false);
+            editingTaskId = null;
+        }
+
+        const TAG_COLOR_PRESETS = [
+            { name: 'Sky',     bg: '#E0F2FE', text: '#0369A1', dot: '#0284C7' },
+            { name: 'Emerald', bg: '#DCFCE7', text: '#166534', dot: '#10B981' },
+            { name: 'Amber',   bg: '#FEF3C7', text: '#92400E', dot: '#F59E0B' },
+            { name: 'Rose',    bg: '#FEE2E2', text: '#991B1B', dot: '#EF4444' },
+            { name: 'Pink',    bg: '#FCE7F3', text: '#9D174D', dot: '#EC4899' },
+            { name: 'Violet',  bg: '#EDE9FE', text: '#5B21B6', dot: '#8B5CF6' },
+            { name: 'Cyan',    bg: '#CFFAFE', text: '#155E75', dot: '#06B6D4' },
+            { name: 'Slate',   bg: '#F1F5F9', text: '#334155', dot: '#64748B' }
+        ];
+        let selectedNewTagColor = { bg: '#E0F2FE', text: '#0369A1', dot: '#0284C7' };
+
+        function hexToSoftBgAndText(hex) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            const bg = `rgba(${r}, ${g}, ${b}, 0.14)`;
+            return { bg, text: hex, dot: hex };
+        }
+
+        function toggleTagManagerPanel(forceState = null) {
+            const panel = document.getElementById('tagManagerPanel');
+            if (!panel) return;
+            const willOpen = forceState !== null ? forceState : panel.classList.contains('hidden');
+            if (willOpen) {
+                panel.classList.remove('hidden');
+                renderTagSwatches();
+                updateNewTagPreview();
+                renderTagManagerExistingList();
+                setTimeout(() => document.getElementById('newTagNameInput')?.focus(), 40);
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function renderTagSwatches() {
+            const container = document.getElementById('newTagColorSwatches');
+            if (!container) return;
             container.innerHTML = TAG_COLOR_PRESETS.map((preset, idx) => {
                 const isSelected = selectedNewTagColor.bg === preset.bg && selectedNewTagColor.text === preset.text;
                 return `<button type="button" onclick="selectTagColorPreset(${idx})" title="${preset.name}"
@@ -8519,27 +8655,41 @@
         }
 
         function saveTaskFromModal() {
-            const title = document.getElementById('modalTaskTitle').value.trim() || 'New Task';
+            if (!Array.isArray(plannerData.tasks)) plannerData.tasks = [];
+            if (!Array.isArray(plannerData.buckets) || plannerData.buckets.length === 0) {
+                plannerData.buckets = [{ id: 'b-backlog', name: 'To do', dot: '#0284C7' }];
+            }
+            const pendingSubtaskInput = document.getElementById('newChecklistItemInput');
+            if (pendingSubtaskInput && pendingSubtaskInput.value.trim()) {
+                modalTempChecklist.push({ id: 'c-' + Date.now(), text: pendingSubtaskInput.value.trim(), done: false });
+                pendingSubtaskInput.value = '';
+            }
+            const title = document.getElementById('modalTaskTitle').value.trim() || (currentLang === 'pt' ? 'Nova Tarefa' : 'New Task');
+            const assigneeVal = document.getElementById('modalTaskAssignee').value;
             const taskObj = {
                 id: editingTaskId || ('t-' + Date.now()),
                 title,
-                bucketId: document.getElementById('modalTaskBucket').value,
-                status: document.getElementById('modalTaskStatus').value,
-                priority: document.getElementById('modalTaskPriority').value,
-                assignedTo: document.getElementById('modalTaskAssignee').value,
+                bucketId: document.getElementById('modalTaskBucket').value || plannerData.buckets[0]?.id || 'b-backlog',
+                status: document.getElementById('modalTaskStatus').value || 'Not started',
+                priority: document.getElementById('modalTaskPriority').value || 'Medium',
+                assignedTo: assigneeVal ? [assigneeVal] : [],
                 startDate: document.getElementById('modalTaskStart').value,
                 finishDate: document.getElementById('modalTaskFinish').value,
                 dueDate: document.getElementById('modalTaskDue').value,
                 goals: document.getElementById('modalTaskGoal').value.trim(),
                 notes: document.getElementById('modalTaskNotes').value.trim(),
-                labels: modalTempLabels,
-                checklist: modalTempChecklist
+                labels: [...modalTempLabels],
+                checklist: JSON.parse(JSON.stringify(modalTempChecklist))
             };
             if (editingTaskId) {
-                const idx = plannerData.tasks.findIndex(t => t.id === editingTaskId);
+                const idx = plannerData.tasks.findIndex(tk => tk.id === editingTaskId);
                 if (idx !== -1) plannerData.tasks[idx] = taskObj;
+                else plannerData.tasks.push(taskObj);
             } else {
                 plannerData.tasks.push(taskObj);
+                if (currentFilterId !== 'ALL' && !getTaskAssignees(taskObj).includes(currentFilterId)) {
+                    currentFilterId = 'ALL';
+                }
             }
             closeTaskModal();
             saveDataState('Task saved!');
