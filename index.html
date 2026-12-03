@@ -302,7 +302,7 @@
 
         /* Strategy Mind Map — Living Organism Pulse & Floating Description */
         @keyframes mmOrganicPulseFlow {
-            0%   { stroke-dashoffset: 56; }
+            0%   { stroke-dashoffset: 96; }
             100% { stroke-dashoffset: 0; }
         }
         @keyframes mmLivingDotBreath {
@@ -311,8 +311,12 @@
         }
         @media (prefers-reduced-motion: no-preference) {
             .mm-organic-pulse-path {
-                stroke-dasharray: 10 46;
-                animation: mmOrganicPulseFlow 2.4s linear infinite;
+                stroke-dasharray: 28 68;
+                animation: mmOrganicPulseFlow 3.8s linear infinite;
+            }
+            .mm-organic-sheen-path {
+                stroke-dasharray: 12 84;
+                animation: mmOrganicPulseFlow 3.8s linear infinite;
             }
             .mm-living-dot-halo {
                 animation: mmLivingDotBreath 2.2s ease-in-out infinite;
@@ -7992,31 +7996,23 @@
                 const { d, x1, y1, x2, y2, midX, midY } = computeSmartEdgePath(fb, tb);
                 const fromCol = escapeHtml(fromNode.color || '#0284C7');
                 const toCol = escapeHtml(toNode.color || '#0284C7');
-                const vividMidCol = MM_ORGANIC_PALETTE[idx % MM_ORGANIC_PALETTE.length];
                 const gradId = `mm-edge-grad-${idx}`;
+                const delaySec = ((idx * 0.55) % 3.8).toFixed(2);
 
-                if (isOrganic) {
-                    defsArr.push(`
-                        <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
-                            <stop offset="0%" stop-color="${fromCol}" />
-                            <stop offset="50%" stop-color="${vividMidCol}" />
-                            <stop offset="100%" stop-color="${toCol}" />
-                        </linearGradient>`);
-                } else {
-                    defsArr.push(`
-                        <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
-                            <stop offset="0%" stop-color="${fromCol}" />
-                            <stop offset="100%" stop-color="${toCol}" />
-                        </linearGradient>`);
-                }
+                defsArr.push(`
+                    <linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+                        <stop offset="0%" stop-color="${fromCol}" />
+                        <stop offset="100%" stop-color="${toCol}" />
+                    </linearGradient>`);
 
                 return `
                     <g class="mm-edge-group" onclick="deleteMindMapEdge('${ed.id}', event)">
                         <title>${unlinkHint}</title>
                         <path d="${d}" fill="none" stroke="rgba(0,0,0,0.001)" stroke-width="18" stroke-linecap="round" />
-                        ${isOrganic ? `<path d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="7" stroke-opacity="0.18" stroke-linecap="round" />` : ''}
-                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="url(#${gradId})" style="color:${toCol}" stroke-width="${isOrganic ? '2.8' : '2.4'}" stroke-opacity="${isOrganic ? '0.9' : '0.72'}" stroke-linecap="round" marker-end="url(#mmArrowHead)" />
-                        ${isOrganic ? `<path class="mm-organic-pulse-path" d="${d}" fill="none" stroke="${vividMidCol}" stroke-width="3.4" stroke-linecap="round" stroke-opacity="0.96" />` : ''}
+                        ${isOrganic ? `<path d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="6" stroke-opacity="0.08" stroke-linecap="round" />` : ''}
+                        <path class="mm-edge-visible" d="${d}" fill="none" stroke="url(#${gradId})" style="color:${toCol}" stroke-width="${isOrganic ? '2.2' : '2.4'}" stroke-opacity="${isOrganic ? '0.42' : '0.68'}" stroke-linecap="round" marker-end="url(#mmArrowHead)" />
+                        ${isOrganic ? `<path class="mm-organic-pulse-path" d="${d}" fill="none" stroke="url(#${gradId})" stroke-width="2.8" stroke-linecap="round" stroke-opacity="0.72" style="animation-delay:-${delaySec}s" />` : ''}
+                        ${isOrganic ? `<path class="mm-organic-sheen-path" d="${d}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.48" style="animation-delay:-${delaySec}s" />` : ''}
                         <g class="mm-edge-del-badge" transform="translate(${midX}, ${midY})">
                             <circle r="9" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5" />
                             <path d="M -3 -3 L 3 3 M 3 -3 L -3 3" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
