@@ -983,6 +983,10 @@
                         <i class="fa-solid fa-shapes w-4 text-center shrink-0"></i>
                         <span data-i18n="nav_hub">Projects &amp; Daily Hub</span>
                     </button>
+                    <button onclick="switchView('files')" id="pill-files" title="Files &amp; Folders" class="nav-item">
+                        <i class="fa-solid fa-folder-open w-4 text-center shrink-0"></i>
+                        <span data-i18n="nav_files">Files &amp; Folders</span>
+                    </button>
                     <p data-i18n="nav_active_views" class="sidebar-section-label px-3 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Plan Views</p>
                     <button onclick="switchView('grid')" id="pill-grid" title="Executive List" class="nav-item">
                         <i class="fa-solid fa-list-ul w-4 text-center shrink-0"></i>
@@ -1690,6 +1694,65 @@
                                     <span data-i18n="mm_zoom_fit">Fit</span>
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============================================================================ -->
+                <!-- VIEW 7: FILES & CLOUD FOLDERS (Project Folders & Cloud Utility Shortcuts) -->
+                <!-- ============================================================================ -->
+                <section id="view-files" class="hidden h-full w-full overflow-auto p-3.5 sm:p-6">
+                    <div class="max-w-[1440px] mx-auto space-y-5 pb-10">
+                        <!-- Top Toolbar: Category Tabs + Active Workspace Scope + Search + New Folder -->
+                        <div class="bg-white/90 dark:bg-[#111827]/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl gap-1">
+                                    <button type="button" id="filesTabAll" onclick="setFilesCategoryFilter('ALL')"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                                        <i class="fa-solid fa-folder-tree text-[11px]"></i>
+                                        <span data-i18n="files_filter_all">All Folders</span>
+                                        <span id="filesCountAll" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
+                                    </button>
+                                    <button type="button" id="filesTabProject" onclick="setFilesCategoryFilter('PROJECT')"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                                        <i class="fa-solid fa-briefcase text-[11px]"></i>
+                                        <span data-i18n="files_filter_projects">Project Folders</span>
+                                        <span id="filesCountProject" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
+                                    </button>
+                                    <button type="button" id="filesTabUtility" onclick="setFilesCategoryFilter('UTILITY')"
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                                        <i class="fa-solid fa-toolbox text-[11px]"></i>
+                                        <span data-i18n="files_filter_utilities">Utilities</span>
+                                        <span id="filesCountUtility" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
+                                    </button>
+                                </div>
+
+                                <button type="button" id="filesProjectScopeBtn" onclick="toggleFilesActiveProjectOnly()"
+                                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:border-sky-400 transition cursor-pointer flex items-center gap-1.5">
+                                    <i id="filesProjectScopeIcon" class="fa-solid fa-filter text-[10px] wd-theme-text"></i>
+                                    <span id="filesProjectScopeLabel" data-i18n="files_all_projects">All workspaces</span>
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                                <div class="relative flex-1 sm:w-64">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                                    <input id="filesSearchInput" type="text" oninput="renderFilesView()"
+                                        data-i18n-placeholder="files_search_ph"
+                                        placeholder="Search folder, project or cloud provider..."
+                                        class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition" />
+                                </div>
+                                <button type="button" onclick="openFolderModal()"
+                                    class="px-4 py-2 rounded-xl wd-theme-btn text-white text-xs font-semibold flex items-center gap-2 shadow-xs hover:brightness-105 transition cursor-pointer shrink-0">
+                                    <i class="fa-solid fa-folder-plus text-xs"></i>
+                                    <span data-i18n="files_new_folder">New Folder</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Folders Sections Container -->
+                        <div id="filesSectionsContainer" class="space-y-6">
+                            <!-- Populated dynamically via renderFilesView() -->
                         </div>
                     </div>
                 </section>
@@ -2481,6 +2544,114 @@
         </div>
     </dialog>
 
+    <!-- ============================================================================ -->
+    <!-- CLOUD FOLDER SHORTCUT MODAL (Create / Edit Project or Utility Cloud Folder) -->
+    <!-- ============================================================================ -->
+    <div id="folderModal" onclick="if(event.target === this) closeFolderModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="wd-theme-hero pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+            <div class="bg-white dark:bg-[#111827] w-full flex-1 flex flex-col overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <h3 id="folderModalHeading" class="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus wd-theme-text"></i>
+                        <span data-i18n="folder_modal_new">New Cloud Folder Shortcut</span>
+                    </h3>
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btnDeleteFolderModal" onclick="deleteFolderFromModal()"
+                            class="hidden px-2.5 py-1.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-semibold items-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-regular fa-trash-can text-xs"></i>
+                            <span data-i18n="delete_btn">Delete</span>
+                        </button>
+                        <button type="button" onclick="closeFolderModal()" class="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-4 text-xs overflow-y-auto max-h-[75vh]">
+                    <!-- Scope Selector: Project Folder vs Utilities -->
+                    <div>
+                        <label data-i18n="folder_scope_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Folder Category</label>
+                        <input type="hidden" id="folderModalScope" value="project" />
+                        <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
+                            <button type="button" onclick="setFolderModalScope('project')" data-scope="project"
+                                class="folder-scope-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i class="fa-solid fa-briefcase text-sky-500"></i>
+                                <span data-i18n="folder_scope_project">Project Folder</span>
+                            </button>
+                            <button type="button" onclick="setFolderModalScope('utility')" data-scope="utility"
+                                class="folder-scope-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i class="fa-solid fa-toolbox text-sky-500"></i>
+                                <span data-i18n="folder_scope_utility">Utilities &amp; General</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Selector (Visible when scope === 'project') -->
+                    <div id="folderModalProjectWrap">
+                        <label data-i18n="folder_project_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Linked Workspace / Project</label>
+                        <select id="folderModalProjectId"
+                            class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition cursor-pointer">
+                        </select>
+                    </div>
+
+                    <!-- Folder Name -->
+                    <div>
+                        <label data-i18n="folder_name_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Folder Name</label>
+                        <input id="folderModalName" type="text"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();saveFolderFromModal();}"
+                            data-i18n-placeholder="folder_name_ph"
+                            placeholder="e.g. Project Contracts, Brand Assets, OneDrive Shared..."
+                            class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-display font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500 transition" />
+                    </div>
+
+                    <!-- Cloud Storage Link (URL) + Live Provider Detection Pill -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label data-i18n="folder_url_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cloud Storage Link (URL)</label>
+                            <span id="folderModalProviderPreview" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                <i class="fa-solid fa-cloud text-[9px]"></i>
+                                <span>Cloud Link</span>
+                            </span>
+                        </div>
+                        <div class="relative">
+                            <i class="fa-solid fa-link absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input id="folderModalUrl" type="url"
+                                oninput="updateFolderModalProviderPreview()"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();saveFolderFromModal();}"
+                                data-i18n-placeholder="folder_url_ph"
+                                placeholder="https://drive.google.com/... or https://1drv.ms/..."
+                                class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition" />
+                        </div>
+                    </div>
+
+                    <!-- Optional Description -->
+                    <div>
+                        <label data-i18n="folder_desc_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Description / Contents (optional)</label>
+                        <textarea id="folderModalDesc" rows="2"
+                            data-i18n-placeholder="folder_desc_ph"
+                            placeholder="Short note about what is stored inside this cloud folder..."
+                            class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
+                    </div>
+
+                    <!-- Folder Color Selector -->
+                    <div>
+                        <label data-i18n="folder_color_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Folder Color</label>
+                        <input type="hidden" id="folderModalColor" value="#0284C7" />
+                        <div id="folderModalColorsGrid" class="flex flex-wrap items-center gap-2"></div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-3.5 bg-slate-50/80 dark:bg-slate-900/70 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeFolderModal()" data-i18n="cancel_btn" class="w-[96px] text-center px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap">Cancel</button>
+                    <button type="button" onclick="saveFolderFromModal()" class="px-5 py-2 rounded-xl wd-theme-btn text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-check text-[11px]"></i>
+                        <span data-i18n="folder_save_btn">Save Folder</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_LABELS_CATALOG = [
             { id: "lbl-strategy", name: "Strategy",    bg: "#FCE7F3", text: "#9D174D" },
@@ -2508,12 +2679,14 @@
             ],
             members: [],
             labelsCatalog: JSON.parse(JSON.stringify(DEFAULT_LABELS_CATALOG)),
+            cloudFolders: [],
             tasks: []
         };
 
         const DEFAULT_WORKSPACE_STORE = {
             activeProjectId: "",
             members: [],
+            utilityFolders: [],
             projects: []
         };
 
@@ -2531,6 +2704,42 @@
                 new_task: 'New Task',
                 nav_workspace: 'Workspace',
                 nav_hub: 'Projects & Daily Hub',
+                nav_files: 'Files & Folders',
+                view_files_title: 'Files & Cloud Folders',
+                view_files_sub: 'Shortcut folders pointing to Google Drive, OneDrive, Dropbox & cloud utilities',
+                files_filter_all: 'All Folders',
+                files_filter_projects: 'Project Folders',
+                files_filter_utilities: 'Utilities',
+                files_active_proj_only: 'Active workspace only',
+                files_all_projects: 'All workspaces',
+                files_search_ph: 'Search folder, project or cloud provider...',
+                files_new_folder: 'New Folder',
+                files_sec_active_proj: 'Active Workspace Folders',
+                files_sec_other_proj: 'Other Project Folders',
+                files_sec_utilities: 'Utilities & Shared Resources',
+                files_empty_title: 'No cloud shortcut folders yet',
+                files_empty_sub: 'Create folders with shortcut links to Google Drive, OneDrive, Dropbox, Notion, Figma or any cloud storage.',
+                files_create_card_title: 'New Cloud Folder Shortcut',
+                files_create_card_sub: 'Add a link to Google Drive, OneDrive, Dropbox or cloud tool',
+                files_open_cloud: 'Open in cloud',
+                files_copy_link: 'Copy link',
+                files_link_copied: 'Folder link copied!',
+                files_pin: 'Pin folder',
+                files_unpin: 'Unpin folder',
+                folder_modal_new: 'New Cloud Folder Shortcut',
+                folder_modal_edit: 'Edit Cloud Folder',
+                folder_scope_label: 'Folder Category',
+                folder_scope_project: 'Project Folder',
+                folder_scope_utility: 'Utilities & General',
+                folder_project_label: 'Linked Workspace / Project',
+                folder_name_label: 'Folder Name',
+                folder_name_ph: 'e.g. Project Contracts, Brand Assets, OneDrive Shared...',
+                folder_url_label: 'Cloud Storage Link (URL)',
+                folder_url_ph: 'https://drive.google.com/... or https://1drv.ms/...',
+                folder_desc_label: 'Description / Contents (optional)',
+                folder_desc_ph: 'Short note about what is stored inside this cloud folder...',
+                folder_color_label: 'Folder Color',
+                folder_save_btn: 'Save Folder',
                 nav_active_views: 'Plan Views',
                 nav_list: 'Executive List',
                 nav_board: 'Kanban Board',
@@ -2750,6 +2959,42 @@
                 new_task: 'Nova Tarefa',
                 nav_workspace: 'Espaço de Trabalho',
                 nav_hub: 'Projetos & Rotina Diária',
+                nav_files: 'Arquivos & Pastas',
+                view_files_title: 'Arquivos & Pastas na Nuvem',
+                view_files_sub: 'Pastas de atalho direcionadas para Google Drive, OneDrive, Dropbox e utilidades',
+                files_filter_all: 'Todas as Pastas',
+                files_filter_projects: 'Pastas de Projetos',
+                files_filter_utilities: 'Utilidades',
+                files_active_proj_only: 'Apenas espaço ativo',
+                files_all_projects: 'Todos os projetos',
+                files_search_ph: 'Buscar pasta, projeto ou nuvem (Drive, OneDrive...)',
+                files_new_folder: 'Nova Pasta',
+                files_sec_active_proj: 'Pastas do Espaço Ativo',
+                files_sec_other_proj: 'Pastas de Outros Projetos',
+                files_sec_utilities: 'Utilidades & Recursos Gerais',
+                files_empty_title: 'Nenhuma pasta de atalho criada ainda',
+                files_empty_sub: 'Crie pastas adicionando links para Google Drive, OneDrive, Dropbox, Notion, Figma ou qualquer armazenamento em nuvem.',
+                files_create_card_title: 'Nova Pasta com Link na Nuvem',
+                files_create_card_sub: 'Adicione um atalho para Google Drive, OneDrive, Dropbox ou utilidade',
+                files_open_cloud: 'Abrir na nuvem',
+                files_copy_link: 'Copiar link',
+                files_link_copied: 'Link da pasta copiado!',
+                files_pin: 'Fixar no topo',
+                files_unpin: 'Desafixar pasta',
+                folder_modal_new: 'Nova Pasta (Atalho em Nuvem)',
+                folder_modal_edit: 'Editar Pasta de Atalho',
+                folder_scope_label: 'Categoria da Pasta',
+                folder_scope_project: 'Pasta de Projeto',
+                folder_scope_utility: 'Utilidades & Geral',
+                folder_project_label: 'Projeto / Espaço Vinculado',
+                folder_name_label: 'Nome da Pasta',
+                folder_name_ph: 'ex: Contratos do Projeto, Pasta OneDrive, Referências...',
+                folder_url_label: 'Link do Armazenamento em Nuvem (URL)',
+                folder_url_ph: 'https://drive.google.com/... ou https://1drv.ms/...',
+                folder_desc_label: 'Descrição / Conteúdo (opcional)',
+                folder_desc_ph: 'Breve nota sobre os arquivos ou utilidades desta pasta...',
+                folder_color_label: 'Cor da Pasta',
+                folder_save_btn: 'Salvar Pasta',
                 nav_active_views: 'Visualizações do Plano',
                 nav_list: 'Lista Executiva',
                 nav_board: 'Quadro Kanban',
@@ -3516,6 +3761,7 @@
         function updateViewHeaderMeta(viewName) {
             const metaKeys = {
                 projects: { title: 'view_projects_title', subtitle: 'view_projects_sub' },
+                files:    { title: 'view_files_title',    subtitle: 'view_files_sub' },
                 grid:     { title: 'view_grid_title',     subtitle: 'view_grid_sub' },
                 board:    { title: 'view_board_title',    subtitle: 'view_board_sub' },
                 calendar: { title: 'view_calendar_title', subtitle: 'view_calendar_sub' },
@@ -3533,7 +3779,7 @@
 
         function switchView(viewName) {
             currentView = viewName;
-            ['projects', 'grid', 'board', 'calendar', 'gantt', 'charts', 'bmc', 'mindmap'].forEach(v => {
+            ['projects', 'files', 'grid', 'board', 'calendar', 'gantt', 'charts', 'bmc', 'mindmap'].forEach(v => {
                 const viewEl = document.getElementById(`view-${v}`);
                 const pillEl = document.getElementById(`pill-${v}`);
                 const mobBtn = document.getElementById(`mobile-nav-${v}`);
@@ -3575,6 +3821,7 @@
 
         function renderCurrentView() {
             if (currentView === 'projects') renderProjectsHubView();
+            else if (currentView === 'files') renderFilesView();
             else if (currentView === 'grid') renderGridView();
             else if (currentView === 'board') renderBoardView();
             else if (currentView === 'calendar') renderCalendarView();
@@ -3808,7 +4055,7 @@
                 const anyStrat = ['bmc', 'mindmap'].some(id => enabled.includes(id));
                 stratLabel.classList.toggle('hidden', !anyStrat);
             }
-            if (currentView && currentView !== 'projects' && !enabled.includes(currentView)) {
+            if (currentView && currentView !== 'projects' && currentView !== 'files' && !enabled.includes(currentView)) {
                 switchView(enabled[0] || 'projects');
             }
         }
@@ -4810,9 +5057,9 @@
                     const allDayRibbonsHtml = renderAllDayRibbonsForDate(dateStr, prevDateStr, nextDateStr, colIdx, 6, dayGcalAllDay, allDayLayout, 8, isPt);
 
                     cell.innerHTML = `
-                        <div class="flex items-center justify-between mb-1 shrink-0">
-                            <span class="${isToday ? 'px-1.5 py-0.5 rounded-md wd-theme-soft font-bold' : 'text-slate-600 dark:text-slate-300 font-semibold'} text-xs">${day}</span>
-                            ${(dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length) > 0 ? `<span class="text-[10px] font-medium text-slate-400">${dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length}</span>` : ''}
+                        <div class="flex items-center justify-between h-5 mb-1 shrink-0">
+                            <span class="inline-flex items-center justify-center h-5 leading-none ${isToday ? 'px-1.5 rounded-md wd-theme-soft font-bold' : 'text-slate-600 dark:text-slate-300 font-semibold'} text-xs">${day}</span>
+                            ${(dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length) > 0 ? `<span class="text-[10px] font-medium text-slate-400 leading-none">${dayTasks.length + dayGcalAllDay.length + dayGcalTimed.length}</span>` : ''}
                         </div>
                         <div class="flex-1 min-h-0 flex flex-col gap-0.5">
                             ${allDayRibbonsHtml}
@@ -8220,6 +8467,624 @@
             requestAnimationFrame(() => renderMindMapSvgOnly());
         }
 
+
+        // ============================================================================
+        // VIEW 7: FILES & CLOUD FOLDERS (Project Folders & Cloud Utility Shortcuts)
+        // ============================================================================
+        let filesCategoryFilter = 'ALL'; // 'ALL' | 'PROJECT' | 'UTILITY'
+        let filesActiveProjectOnly = false;
+        let editingFolderRef = null; // { id, scope: 'project' | 'utility', projectId }
+
+        function normalizeCloudFolderUrl(rawUrl) {
+            const trimmed = String(rawUrl || '').trim();
+            if (!trimmed) return '';
+            if (/^(javascript|data|vbscript):/i.test(trimmed)) return '';
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            return 'https://' + trimmed;
+        }
+
+        function detectCloudProvider(rawUrl) {
+            const normalized = normalizeCloudFolderUrl(rawUrl);
+            let host = '';
+            try {
+                if (normalized) host = new URL(normalized).hostname.toLowerCase();
+            } catch (e) {
+                host = normalized.toLowerCase();
+            }
+            if (host.includes('drive.google.') || host.includes('docs.google.') || host.includes('sheets.google.') || host.includes('slides.google.')) {
+                return { label: 'Google Drive', icon: 'fa-brands fa-google-drive', color: '#10B981' };
+            }
+            if (host.includes('onedrive.') || host.includes('1drv.ms')) {
+                return { label: 'OneDrive', icon: 'fa-solid fa-cloud', color: '#0078D4' };
+            }
+            if (host.includes('sharepoint.')) {
+                return { label: 'SharePoint', icon: 'fa-brands fa-microsoft', color: '#038387' };
+            }
+            if (host.includes('dropbox.') || host.includes('db.tt')) {
+                return { label: 'Dropbox', icon: 'fa-brands fa-dropbox', color: '#0061FF' };
+            }
+            if (host.includes('icloud.')) {
+                return { label: 'iCloud Drive', icon: 'fa-brands fa-apple', color: '#0284C7' };
+            }
+            if (host.includes('notion.so') || host.includes('notion.site')) {
+                return { label: 'Notion', icon: 'fa-solid fa-book', color: '#64748B' };
+            }
+            if (host.includes('figma.')) {
+                return { label: 'Figma', icon: 'fa-brands fa-figma', color: '#8B5CF6' };
+            }
+            if (host.includes('github.')) {
+                return { label: 'GitHub', icon: 'fa-brands fa-github', color: '#475569' };
+            }
+            if (host.includes('mega.nz') || host.includes('mega.io')) {
+                return { label: 'MEGA', icon: 'fa-solid fa-cloud-arrow-down', color: '#E11D48' };
+            }
+            if (host.includes('box.com')) {
+                return { label: 'Box', icon: 'fa-solid fa-box-archive', color: '#0061D5' };
+            }
+            if (host.includes('wetransfer.') || host.includes('we.tl')) {
+                return { label: 'WeTransfer', icon: 'fa-solid fa-paper-plane', color: '#6366F1' };
+            }
+            const cleanHost = host.replace(/^www\./, '');
+            return {
+                label: cleanHost ? cleanHost.split('/')[0] : 'Cloud Link',
+                icon: 'fa-solid fa-cloud',
+                color: '#0284C7'
+            };
+        }
+
+        function ensureWorkspaceUtilityFolders() {
+            if (!Array.isArray(workspaceStore.utilityFolders)) {
+                workspaceStore.utilityFolders = [];
+            }
+            return workspaceStore.utilityFolders;
+        }
+
+        function ensureProjectCloudFolders(proj) {
+            if (!proj) return [];
+            if (!Array.isArray(proj.cloudFolders)) {
+                proj.cloudFolders = [];
+            }
+            return proj.cloudFolders;
+        }
+
+        function setFilesCategoryFilter(cat) {
+            filesCategoryFilter = cat;
+            renderFilesView();
+        }
+
+        function toggleFilesActiveProjectOnly() {
+            filesActiveProjectOnly = !filesActiveProjectOnly;
+            renderFilesView();
+        }
+
+        function openCloudFolderUrl(folderId, scope, projectId) {
+            const found = findCloudFolderEntry(folderId, scope, projectId);
+            if (!found || !found.folder) return;
+            const safeUrl = normalizeCloudFolderUrl(found.folder.url);
+            if (!safeUrl) return;
+            window.open(safeUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        async function copyCloudFolderLink(folderId, scope, projectId, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const found = findCloudFolderEntry(folderId, scope, projectId);
+            if (!found || !found.folder) return;
+            const safeUrl = normalizeCloudFolderUrl(found.folder.url);
+            if (!safeUrl) return;
+            try {
+                await navigator.clipboard.writeText(safeUrl);
+                showToast(t('files_link_copied'));
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = safeUrl;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(t('files_link_copied'));
+            }
+        }
+
+        function togglePinCloudFolder(folderId, scope, projectId, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const found = findCloudFolderEntry(folderId, scope, projectId);
+            if (!found || !found.folder) return;
+            found.folder.pinned = !found.folder.pinned;
+            saveDataState();
+        }
+
+        function deleteCloudFolder(folderId, scope, projectId, ev) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            if (scope === 'utility') {
+                workspaceStore.utilityFolders = ensureWorkspaceUtilityFolders().filter(f => f.id !== folderId);
+            } else {
+                const proj = (workspaceStore.projects || []).find(p => p.id === projectId);
+                if (proj && Array.isArray(proj.cloudFolders)) {
+                    proj.cloudFolders = proj.cloudFolders.filter(f => f.id !== folderId);
+                }
+            }
+            saveDataState();
+            showToast(currentLang === 'pt' ? 'Pasta removida.' : 'Folder removed.');
+        }
+
+        function findCloudFolderEntry(folderId, scope, projectId) {
+            if (scope === 'utility') {
+                const list = ensureWorkspaceUtilityFolders();
+                const folder = list.find(f => f.id === folderId);
+                return folder ? { folder, scope: 'utility', project: null } : null;
+            }
+            const proj = (workspaceStore.projects || []).find(p => p.id === projectId);
+            if (!proj) return null;
+            const folder = ensureProjectCloudFolders(proj).find(f => f.id === folderId);
+            return folder ? { folder, scope: 'project', project: proj } : null;
+        }
+
+        function renderCloudFolderCardHtml(entry) {
+            const { folder, scope, project } = entry;
+            const pid = project ? project.id : '';
+            const provider = detectCloudProvider(folder.url);
+            const folderColor = folder.color || (project ? getProjectColorHex(project) : '#0284C7');
+            const isPinned = Boolean(folder.pinned);
+            const projTitle = project ? (project.planTitle || 'Workspace') : t('files_filter_utilities');
+            const projIcon = project
+                ? (project.icon || (project.category === 'Personal' ? 'fa-sun' : 'fa-briefcase'))
+                : 'fa-toolbox';
+            const projColor = project ? getProjectColorHex(project) : '#0284C7';
+
+            return `
+                <div onclick="openCloudFolderUrl('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}')"
+                    role="button" tabindex="0"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCloudFolderUrl('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}');}"
+                    class="wd-card group relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-sky-400/70 dark:hover:border-sky-500/60 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden">
+                    <!-- Folder Tab Top Accent -->
+                    <div class="h-1.5 w-full" style="background:linear-gradient(90deg, ${folderColor}, ${hexToRgba(folderColor, 0.45)})"></div>
+
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3.5">
+                        <div class="space-y-2.5">
+                            <!-- Top Row: Folder Shortcut Icon + Provider Badge -->
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="relative w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+                                    style="background-color:${hexToRgba(folderColor, 0.13)};color:${folderColor}">
+                                    <i class="fa-solid fa-folder text-xl"></i>
+                                    <span class="absolute -bottom-1 -right-1 w-4.5 h-4.5 px-1 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center text-[8px] text-slate-600 dark:text-slate-300"
+                                        title="${escapeHtml(t('files_open_cloud'))}">
+                                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    ${isPinned ? `<span class="w-6 h-6 rounded-lg bg-amber-500/12 text-amber-500 flex items-center justify-center text-[10px] shrink-0" title="Pinned"><i class="fa-solid fa-thumbtack"></i></span>` : ''}
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold truncate max-w-[155px]"
+                                        style="background-color:${hexToRgba(provider.color, 0.12)};color:${provider.color}">
+                                        <i class="${provider.icon} text-[11px] shrink-0"></i>
+                                        <span class="truncate">${escapeHtml(provider.label)}</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Folder Name & Description -->
+                            <div>
+                                <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug line-clamp-2 flex items-center gap-1.5">
+                                    <span>${escapeHtml(folder.name || 'Untitled Folder')}</span>
+                                </h4>
+                                ${folder.description ? `<p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(folder.description)}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Bottom Metadata & Quick Actions -->
+                        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10.5px] font-semibold truncate max-w-[56%]"
+                                style="background-color:${hexToRgba(projColor, 0.1)};color:${projColor}">
+                                <i class="fa-solid ${escapeHtml(projIcon)} text-[9.5px] shrink-0"></i>
+                                <span class="truncate">${escapeHtml(projTitle)}</span>
+                            </span>
+
+                            <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                                <button type="button" onclick="togglePinCloudFolder('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}', event)"
+                                    title="${escapeHtml(isPinned ? t('files_unpin') : t('files_pin'))}"
+                                    class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] transition cursor-pointer ${isPinned ? 'text-amber-500 bg-amber-500/10' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                                    <i class="fa-solid fa-thumbtack"></i>
+                                </button>
+                                <button type="button" onclick="copyCloudFolderLink('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}', event)"
+                                    title="${escapeHtml(t('files_copy_link'))}"
+                                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-[11px] transition cursor-pointer">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                                <button type="button" onclick="openFolderModal('${scope}', '${escapeHtml(pid)}', '${escapeHtml(folder.id)}', event)"
+                                    title="Edit"
+                                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-[11px] transition cursor-pointer">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" onclick="deleteCloudFolder('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}', event)"
+                                    title="${escapeHtml(t('delete_btn'))}"
+                                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center text-[11px] transition cursor-pointer">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFilesView() {
+            const container = document.getElementById('filesSectionsContainer');
+            if (!container) return;
+
+            const localQuery = (document.getElementById('filesSearchInput')?.value || '').toLowerCase().trim();
+            const globalQuery = (document.getElementById('globalSearchInput')?.value || '').toLowerCase().trim();
+            const sortEntries = (arr) => [...arr].sort((a, b) => {
+                if (Boolean(a.folder.pinned) !== Boolean(b.folder.pinned)) return a.folder.pinned ? -1 : 1;
+                return (b.folder.createdAt || '').localeCompare(a.folder.createdAt || '');
+            });
+            const matchesQuery = (entry) => {
+                if (!localQuery && !globalQuery) return true;
+                const provider = detectCloudProvider(entry.folder.url);
+                const hay = `${entry.folder.name || ''} ${entry.folder.description || ''} ${entry.folder.url || ''} ${provider.label} ${entry.project?.planTitle || ''}`.toLowerCase();
+                if (localQuery && !hay.includes(localQuery)) return false;
+                if (globalQuery && !hay.includes(globalQuery)) return false;
+                return true;
+            };
+
+            const allProjects = workspaceStore.projects || [];
+            const activeId = workspaceStore.activeProjectId;
+
+            const activeProjEntries = [];
+            const otherProjEntries = [];
+            allProjects.forEach(proj => {
+                const folders = ensureProjectCloudFolders(proj);
+                folders.forEach(folder => {
+                    const entry = { folder, scope: 'project', project: proj };
+                    if (proj.id === activeId) activeProjEntries.push(entry);
+                    else otherProjEntries.push(entry);
+                });
+            });
+
+            const utilityEntries = ensureWorkspaceUtilityFolders().map(folder => ({
+                folder,
+                scope: 'utility',
+                project: null
+            }));
+
+            const totalProjectCount = activeProjEntries.length + (filesActiveProjectOnly ? 0 : otherProjEntries.length);
+            const totalUtilityCount = utilityEntries.length;
+            const totalAllCount = totalProjectCount + totalUtilityCount;
+
+            const cAll = document.getElementById('filesCountAll');
+            const cProj = document.getElementById('filesCountProject');
+            const cUtil = document.getElementById('filesCountUtility');
+            if (cAll) cAll.textContent = totalAllCount;
+            if (cProj) cProj.textContent = totalProjectCount;
+            if (cUtil) cUtil.textContent = totalUtilityCount;
+
+            // Update filter tab button styles
+            [
+                { id: 'filesTabAll', key: 'ALL' },
+                { id: 'filesTabProject', key: 'PROJECT' },
+                { id: 'filesTabUtility', key: 'UTILITY' }
+            ].forEach(tab => {
+                const btn = document.getElementById(tab.id);
+                if (!btn) return;
+                const isActive = filesCategoryFilter === tab.key;
+                btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                    isActive
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs wd-theme-text'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`;
+            });
+
+            const scopeBtn = document.getElementById('filesProjectScopeBtn');
+            const scopeLbl = document.getElementById('filesProjectScopeLabel');
+            if (scopeBtn && scopeLbl) {
+                scopeBtn.classList.toggle('hidden', filesCategoryFilter === 'UTILITY');
+                scopeLbl.textContent = filesActiveProjectOnly ? t('files_active_proj_only') : t('files_all_projects');
+                scopeBtn.className = `px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                    filesActiveProjectOnly
+                        ? 'wd-theme-soft-border'
+                        : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-sky-400'
+                }`;
+            }
+
+            const filteredActiveProj = sortEntries(activeProjEntries.filter(matchesQuery));
+            const filteredOtherProj = filesActiveProjectOnly ? [] : sortEntries(otherProjEntries.filter(matchesQuery));
+            const filteredUtilities = sortEntries(utilityEntries.filter(matchesQuery));
+
+            const createCardHtml = (defaultScope, defaultPid) => `
+                <button type="button" onclick="openFolderModal('${defaultScope}', '${escapeHtml(defaultPid || '')}')"
+                    class="min-h-[148px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500/60 bg-white/40 dark:bg-slate-900/20 p-4 flex flex-col items-center justify-center text-center gap-2 transition cursor-pointer group">
+                    <div class="w-10 h-10 rounded-2xl wd-theme-soft group-hover:scale-110 flex items-center justify-center text-sm transition">
+                        <i class="fa-solid fa-folder-plus"></i>
+                    </div>
+                    <div>
+                        <p class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">${escapeHtml(t('files_create_card_title'))}</p>
+                        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 max-w-[210px]">${escapeHtml(t('files_create_card_sub'))}</p>
+                    </div>
+                </button>
+            `;
+
+            const sectionsHtml = [];
+            const activeProj = allProjects.find(p => p.id === activeId) || plannerData;
+
+            if (filesCategoryFilter === 'ALL' || filesCategoryFilter === 'PROJECT') {
+                if (activeProj && activeProj.id) {
+                    const pColor = getProjectColorHex(activeProj);
+                    const pIcon = activeProj.icon || (activeProj.category === 'Personal' ? 'fa-sun' : 'fa-briefcase');
+                    sectionsHtml.push(`
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between gap-2 px-0.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs shrink-0"
+                                        style="background-color:${hexToRgba(pColor, 0.14)};color:${pColor}">
+                                        <i class="fa-solid ${escapeHtml(pIcon)}"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 truncate">
+                                            ${escapeHtml(t('files_sec_active_proj'))} — <span style="color:${pColor}">${escapeHtml(activeProj.planTitle || '')}</span>
+                                        </h3>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredActiveProj.length}</span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                                ${filteredActiveProj.map(renderCloudFolderCardHtml).join('')}
+                                ${createCardHtml('project', activeProj.id)}
+                            </div>
+                        </div>
+                    `);
+                }
+
+                if (!filesActiveProjectOnly && filteredOtherProj.length > 0) {
+                    sectionsHtml.push(`
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-2 px-0.5">
+                                <span class="w-7 h-7 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs shrink-0">
+                                    <i class="fa-solid fa-layer-group"></i>
+                                </span>
+                                <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHtml(t('files_sec_other_proj'))}</h3>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredOtherProj.length}</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                                ${filteredOtherProj.map(renderCloudFolderCardHtml).join('')}
+                            </div>
+                        </div>
+                    `);
+                }
+            }
+
+            if (filesCategoryFilter === 'ALL' || filesCategoryFilter === 'UTILITY') {
+                sectionsHtml.push(`
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2 px-0.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs shrink-0">
+                                    <i class="fa-solid fa-toolbox"></i>
+                                </span>
+                                <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHtml(t('files_sec_utilities'))}</h3>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredUtilities.length}</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                            ${filteredUtilities.map(renderCloudFolderCardHtml).join('')}
+                            ${createCardHtml('utility', '')}
+                        </div>
+                    </div>
+                `);
+            }
+
+            container.innerHTML = sectionsHtml.join('');
+        }
+
+        function setFolderModalScope(scope) {
+            const normalized = scope === 'utility' ? 'utility' : 'project';
+            const input = document.getElementById('folderModalScope');
+            if (input) input.value = normalized;
+            document.querySelectorAll('.folder-scope-btn').forEach(btn => {
+                const isSel = btn.getAttribute('data-scope') === normalized;
+                btn.className = `folder-scope-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
+                    isSel
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                }`;
+            });
+            const projWrap = document.getElementById('folderModalProjectWrap');
+            if (projWrap) {
+                projWrap.classList.toggle('hidden', normalized === 'utility');
+            }
+        }
+
+        function renderFolderModalColorSelector() {
+            const container = document.getElementById('folderModalColorsGrid');
+            if (!container) return;
+            const currentHex = (document.getElementById('folderModalColor')?.value || '#0284C7').toUpperCase();
+            const isPreset = PROJECT_COLOR_PRESETS.some(p => p.hex.toUpperCase() === currentHex);
+
+            container.innerHTML = PROJECT_COLOR_PRESETS.map(preset => {
+                const isSel = preset.hex.toUpperCase() === currentHex;
+                return `<button type="button" onclick="setFolderModalColor('${preset.hex}')" title="${preset.name}"
+                    style="background:${preset.hex}"
+                    class="w-7 h-7 rounded-full transition cursor-pointer ${isSel ? 'ring-2 ring-offset-2 ring-slate-700 dark:ring-white dark:ring-offset-slate-900 scale-110' : 'opacity-80 hover:opacity-100 hover:scale-105'}"></button>`;
+            }).join('') + `
+                <label title="${currentLang === 'pt' ? 'Cor personalizada' : 'Custom color'}"
+                    class="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer overflow-hidden transition hover:scale-105 ${!isPreset ? 'ring-2 ring-offset-2 ring-slate-700 dark:ring-white dark:ring-offset-slate-900 scale-110' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}"
+                    style="${!isPreset ? `background:${currentHex};color:#fff` : ''}">
+                    <i class="fa-solid fa-eye-dropper text-[10px]"></i>
+                    <input type="color" value="${currentHex}" oninput="setFolderModalColor(this.value)" onchange="setFolderModalColor(this.value)" class="sr-only" />
+                </label>`;
+        }
+
+        function setFolderModalColor(hex) {
+            const cleanHex = (hex && hex.startsWith('#')) ? hex : '#0284C7';
+            const input = document.getElementById('folderModalColor');
+            if (input) input.value = cleanHex;
+            renderFolderModalColorSelector();
+        }
+
+        function updateFolderModalProviderPreview() {
+            const urlVal = document.getElementById('folderModalUrl')?.value || '';
+            const preview = document.getElementById('folderModalProviderPreview');
+            if (!preview) return;
+            const provider = detectCloudProvider(urlVal);
+            preview.style.backgroundColor = hexToRgba(provider.color, 0.13);
+            preview.style.color = provider.color;
+            preview.innerHTML = `<i class="${provider.icon} text-[10px]"></i><span>${escapeHtml(provider.label)}</span>`;
+        }
+
+        function openFolderModal(defaultScope = null, defaultProjectId = null, folderId = null, ev = null) {
+            if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+            const allProjects = workspaceStore.projects || [];
+            const projSelect = document.getElementById('folderModalProjectId');
+            if (projSelect) {
+                projSelect.innerHTML = allProjects.map(p =>
+                    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.planTitle || 'Workspace')}</option>`
+                ).join('');
+            }
+
+            const heading = document.getElementById('folderModalHeading');
+            const delBtn = document.getElementById('btnDeleteFolderModal');
+
+            if (folderId) {
+                const found = findCloudFolderEntry(folderId, defaultScope || 'project', defaultProjectId || workspaceStore.activeProjectId);
+                if (!found) return;
+                editingFolderRef = {
+                    id: folderId,
+                    scope: found.scope,
+                    projectId: found.project ? found.project.id : ''
+                };
+                if (heading) {
+                    heading.innerHTML = `<i class="fa-solid fa-folder-open wd-theme-text"></i><span>${escapeHtml(t('folder_modal_edit'))}</span>`;
+                }
+                if (delBtn) {
+                    delBtn.classList.remove('hidden');
+                    delBtn.classList.add('inline-flex');
+                }
+                const hasProjects = allProjects.length > 0;
+                setFolderModalScope(found.scope === 'project' && hasProjects ? 'project' : 'utility');
+                if (projSelect && found.project) projSelect.value = found.project.id;
+                document.getElementById('folderModalName').value = found.folder.name || '';
+                document.getElementById('folderModalUrl').value = found.folder.url || '';
+                document.getElementById('folderModalDesc').value = found.folder.description || '';
+                document.getElementById('folderModalColor').value = found.folder.color || (found.project ? getProjectColorHex(found.project) : '#0284C7');
+            } else {
+                editingFolderRef = null;
+                if (heading) {
+                    heading.innerHTML = `<i class="fa-solid fa-folder-plus wd-theme-text"></i><span>${escapeHtml(t('folder_modal_new'))}</span>`;
+                }
+                if (delBtn) {
+                    delBtn.classList.add('hidden');
+                    delBtn.classList.remove('inline-flex');
+                }
+                const inferredScope = defaultScope || (filesCategoryFilter === 'UTILITY' || allProjects.length === 0 ? 'utility' : 'project');
+                setFolderModalScope(inferredScope);
+                const targetPid = defaultProjectId || workspaceStore.activeProjectId || (allProjects[0]?.id || '');
+                if (projSelect && targetPid) projSelect.value = targetPid;
+                const targetProj = allProjects.find(p => p.id === targetPid);
+                document.getElementById('folderModalName').value = '';
+                document.getElementById('folderModalUrl').value = '';
+                document.getElementById('folderModalDesc').value = '';
+                document.getElementById('folderModalColor').value = (inferredScope === 'project' && targetProj) ? getProjectColorHex(targetProj) : '#0284C7';
+            }
+
+            renderFolderModalColorSelector();
+            updateFolderModalProviderPreview();
+
+            const modal = document.getElementById('folderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('folderModalName')?.focus(), 50);
+        }
+
+        function closeFolderModal() {
+            const modal = document.getElementById('folderModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingFolderRef = null;
+        }
+
+        function deleteFolderFromModal() {
+            if (!editingFolderRef) return;
+            const { id, scope, projectId } = editingFolderRef;
+            closeFolderModal();
+            deleteCloudFolder(id, scope, projectId);
+        }
+
+        function saveFolderFromModal() {
+            const name = (document.getElementById('folderModalName')?.value || '').trim();
+            const rawUrl = (document.getElementById('folderModalUrl')?.value || '').trim();
+            const safeUrl = normalizeCloudFolderUrl(rawUrl);
+            const description = (document.getElementById('folderModalDesc')?.value || '').trim();
+            const color = document.getElementById('folderModalColor')?.value || '#0284C7';
+            let scope = document.getElementById('folderModalScope')?.value || 'project';
+            const selectedProjectId = document.getElementById('folderModalProjectId')?.value || workspaceStore.activeProjectId;
+
+            if (!name) {
+                showToast(currentLang === 'pt' ? 'Informe o nome da pasta!' : 'Please enter a folder name!');
+                document.getElementById('folderModalName')?.focus();
+                return;
+            }
+            if (!safeUrl) {
+                showToast(currentLang === 'pt' ? 'Adicione um link válido da nuvem (Drive, OneDrive...)!' : 'Please enter a valid cloud link!');
+                document.getElementById('folderModalUrl')?.focus();
+                return;
+            }
+
+            const targetProj = (workspaceStore.projects || []).find(p => p.id === selectedProjectId);
+            if (scope === 'project' && !targetProj) {
+                scope = 'utility';
+            }
+
+            if (editingFolderRef) {
+                const prev = findCloudFolderEntry(editingFolderRef.id, editingFolderRef.scope, editingFolderRef.projectId);
+                const existingData = prev?.folder || { id: editingFolderRef.id, createdAt: new Date().toISOString(), pinned: false };
+
+                // Remove from old bucket if moved across project <-> utility or to a different project
+                if (editingFolderRef.scope === 'utility') {
+                    workspaceStore.utilityFolders = ensureWorkspaceUtilityFolders().filter(f => f.id !== editingFolderRef.id);
+                } else {
+                    const oldProj = (workspaceStore.projects || []).find(p => p.id === editingFolderRef.projectId);
+                    if (oldProj && Array.isArray(oldProj.cloudFolders)) {
+                        oldProj.cloudFolders = oldProj.cloudFolders.filter(f => f.id !== editingFolderRef.id);
+                    }
+                }
+
+                const updatedFolder = {
+                    ...existingData,
+                    name,
+                    url: safeUrl,
+                    description,
+                    color,
+                    updatedAt: new Date().toISOString()
+                };
+
+                if (scope === 'utility') {
+                    ensureWorkspaceUtilityFolders().push(updatedFolder);
+                } else {
+                    ensureProjectCloudFolders(targetProj).push(updatedFolder);
+                }
+                closeFolderModal();
+                saveDataState();
+                showToast(currentLang === 'pt' ? 'Pasta atualizada!' : 'Folder updated!');
+            } else {
+                const newFolder = {
+                    id: 'fld-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    url: safeUrl,
+                    description,
+                    color,
+                    pinned: false,
+                    createdAt: new Date().toISOString()
+                };
+                if (scope === 'utility') {
+                    ensureWorkspaceUtilityFolders().push(newFolder);
+                } else {
+                    ensureProjectCloudFolders(targetProj).push(newFolder);
+                }
+                closeFolderModal();
+                saveDataState();
+                showToast(currentLang === 'pt' ? `Pasta "${name}" criada!` : `Folder "${name}" created!`);
+            }
+        }
+
         function renderChartsView() {
             const isDark = document.documentElement.classList.contains('dark');
             const tickColor = isDark ? '#94A3B8' : '#64748B';
@@ -10664,11 +11529,13 @@ ${assistantReply}`;
         let fbInitialSyncDone = false;
         let fbRemoteCache = {
             membersJson: null,
+            utilityFoldersJson: null,
             projects: {},
             tasks: {}
         };
         let fbLastSynced = {
             membersJson: null,
+            utilityFoldersJson: null,
             projects: {},
             tasks: {}
         };
@@ -11012,6 +11879,9 @@ ${assistantReply}`;
                         if (fbRemoteCache.membersJson) {
                             workspaceStore.members = JSON.parse(fbRemoteCache.membersJson);
                         }
+                        if (fbRemoteCache.utilityFoldersJson) {
+                            workspaceStore.utilityFolders = JSON.parse(fbRemoteCache.utilityFoldersJson);
+                        }
                         bindActiveProjectReference();
                         if (fbCurrentUser) syncAuthenticatedUserToMembers(fbCurrentUser, true);
                         snapshotLastSyncedState();
@@ -11033,8 +11903,14 @@ ${assistantReply}`;
 
             const unsubShared = fbDb.collection('workspaces').doc('shared').onSnapshot((doc) => {
                 gotMembers = true;
-                if (doc.exists && Array.isArray(doc.data().members)) {
-                    fbRemoteCache.membersJson = JSON.stringify(doc.data().members);
+                if (doc.exists) {
+                    const sharedData = doc.data() || {};
+                    if (Array.isArray(sharedData.members)) {
+                        fbRemoteCache.membersJson = JSON.stringify(sharedData.members);
+                    }
+                    if (Array.isArray(sharedData.utilityFolders)) {
+                        fbRemoteCache.utilityFoldersJson = JSON.stringify(sharedData.utilityFolders);
+                    }
                 }
                 tryInitialMergeOrSeed();
             }, (err) => {
@@ -11117,6 +11993,11 @@ ${assistantReply}`;
 
                 const prevActiveId = workspaceStore.activeProjectId;
                 workspaceStore.members = members;
+                if (fbRemoteCache.utilityFoldersJson) {
+                    workspaceStore.utilityFolders = JSON.parse(fbRemoteCache.utilityFoldersJson);
+                } else if (!Array.isArray(workspaceStore.utilityFolders)) {
+                    workspaceStore.utilityFolders = [];
+                }
                 workspaceStore.projects = rebuiltProjects;
                 workspaceStore.activeProjectId = rebuiltProjects.some(p => p.id === prevActiveId)
                     ? prevActiveId
@@ -11151,6 +12032,7 @@ ${assistantReply}`;
 
         function snapshotLastSyncedState() {
             fbLastSynced.membersJson = JSON.stringify(workspaceStore.members || []);
+            fbLastSynced.utilityFoldersJson = JSON.stringify(workspaceStore.utilityFolders || []);
             const nextProj = {};
             const nextTasks = {};
             (workspaceStore.projects || []).forEach(proj => {
@@ -11186,11 +12068,17 @@ ${assistantReply}`;
             const nowIso = new Date().toISOString();
 
             const currentMembersJson = JSON.stringify(workspaceStore.members || []);
-            if (currentMembersJson !== fbLastSynced.membersJson) {
+            const currentUtilityFoldersJson = JSON.stringify(workspaceStore.utilityFolders || []);
+            if (currentMembersJson !== fbLastSynced.membersJson || currentUtilityFoldersJson !== fbLastSynced.utilityFoldersJson) {
                 ops.push({
                     type: 'set',
                     ref: fbDb.collection('workspaces').doc('shared'),
-                    data: { members: workspaceStore.members || [], updatedAt: nowIso, updatedBy: fbCurrentUser.email || fbCurrentUser.uid }
+                    data: {
+                        members: workspaceStore.members || [],
+                        utilityFolders: workspaceStore.utilityFolders || [],
+                        updatedAt: nowIso,
+                        updatedBy: fbCurrentUser.email || fbCurrentUser.uid
+                    }
                 });
             }
 
@@ -11249,7 +12137,7 @@ ${assistantReply}`;
 
         async function syncAllToFirestore(notify = true) {
             if (!fbDb || !fbCurrentUser) return;
-            fbLastSynced = { membersJson: null, projects: {}, tasks: {} };
+            fbLastSynced = { membersJson: null, utilityFoldersJson: null, projects: {}, tasks: {} };
             await syncDiffToFirestore();
             if (notify) showToast(currentLang === 'pt' ? 'Sincronizado com o Firestore!' : 'Synced with Firestore!');
         }
