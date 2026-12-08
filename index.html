@@ -1699,38 +1699,24 @@
                 </section>
 
                 <!-- ============================================================================ -->
-                <!-- VIEW 7: FILES & CLOUD FOLDERS (Project Folders & Cloud Utility Shortcuts) -->
+                <!-- VIEW 7: FILES & CLOUD FOLDERS (Workspace Cloud Shortcut Folders) -->
                 <!-- ============================================================================ -->
                 <section id="view-files" class="hidden h-full w-full overflow-auto p-3.5 sm:p-6">
                     <div class="max-w-[1440px] mx-auto space-y-5 pb-10">
-                        <!-- Top Toolbar: Category Tabs + Active Workspace Scope + Search + New Folder -->
+                        <!-- Top Toolbar: Active Workspace vs All Workspaces + Search + New Folder -->
                         <div class="bg-white/90 dark:bg-[#111827]/90 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl gap-1">
-                                    <button type="button" id="filesTabAll" onclick="setFilesCategoryFilter('ALL')"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
-                                        <i class="fa-solid fa-folder-tree text-[11px]"></i>
-                                        <span data-i18n="files_filter_all">All Folders</span>
-                                        <span id="filesCountAll" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
-                                    </button>
-                                    <button type="button" id="filesTabProject" onclick="setFilesCategoryFilter('PROJECT')"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
-                                        <i class="fa-solid fa-briefcase text-[11px]"></i>
-                                        <span data-i18n="files_filter_projects">Project Folders</span>
-                                        <span id="filesCountProject" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
-                                    </button>
-                                    <button type="button" id="filesTabUtility" onclick="setFilesCategoryFilter('UTILITY')"
-                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
-                                        <i class="fa-solid fa-toolbox text-[11px]"></i>
-                                        <span data-i18n="files_filter_utilities">Utilities</span>
-                                        <span id="filesCountUtility" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
-                                    </button>
-                                </div>
-
-                                <button type="button" id="filesProjectScopeBtn" onclick="toggleFilesActiveProjectOnly()"
-                                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:border-sky-400 transition cursor-pointer flex items-center gap-1.5">
-                                    <i id="filesProjectScopeIcon" class="fa-solid fa-filter text-[10px] wd-theme-text"></i>
-                                    <span id="filesProjectScopeLabel" data-i18n="files_all_projects">All workspaces</span>
+                            <div class="inline-flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl gap-1 self-start">
+                                <button type="button" id="filesTabActive" onclick="setFilesScopeMode(true)"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-folder-open text-[11px]"></i>
+                                    <span data-i18n="files_active_proj_only">Active workspace only</span>
+                                    <span id="filesCountActive" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
+                                </button>
+                                <button type="button" id="filesTabAll" onclick="setFilesScopeMode(false)"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-folder-tree text-[11px]"></i>
+                                    <span data-i18n="files_all_projects">All workspaces</span>
+                                    <span id="filesCountAll" class="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-200/70 dark:bg-slate-700/80">0</span>
                                 </button>
                             </div>
 
@@ -2568,25 +2554,9 @@
                 </div>
 
                 <div class="p-6 space-y-4 text-xs overflow-y-auto max-h-[75vh]">
-                    <!-- Scope Selector: Project Folder vs Utilities -->
-                    <div>
-                        <label data-i18n="folder_scope_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Folder Category</label>
-                        <input type="hidden" id="folderModalScope" value="project" />
-                        <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
-                            <button type="button" onclick="setFolderModalScope('project')" data-scope="project"
-                                class="folder-scope-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-                                <i class="fa-solid fa-briefcase text-sky-500"></i>
-                                <span data-i18n="folder_scope_project">Project Folder</span>
-                            </button>
-                            <button type="button" onclick="setFolderModalScope('utility')" data-scope="utility"
-                                class="folder-scope-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-                                <i class="fa-solid fa-toolbox text-sky-500"></i>
-                                <span data-i18n="folder_scope_utility">Utilities &amp; General</span>
-                            </button>
-                        </div>
-                    </div>
+                    <input type="hidden" id="folderModalScope" value="project" />
 
-                    <!-- Project Selector (Visible when scope === 'project') -->
+                    <!-- Project Selector -->
                     <div id="folderModalProjectWrap">
                         <label data-i18n="folder_project_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Linked Workspace / Project</label>
                         <select id="folderModalProjectId"
@@ -8471,8 +8441,8 @@
         // ============================================================================
         // VIEW 7: FILES & CLOUD FOLDERS (Project Folders & Cloud Utility Shortcuts)
         // ============================================================================
-        let filesCategoryFilter = 'ALL'; // 'ALL' | 'PROJECT' | 'UTILITY'
-        let filesActiveProjectOnly = false;
+        let filesCategoryFilter = 'ALL';
+        let filesActiveProjectOnly = true;
         let editingFolderRef = null; // { id, scope: 'project' | 'utility', projectId }
 
         function normalizeCloudFolderUrl(rawUrl) {
@@ -8545,6 +8515,11 @@
                 proj.cloudFolders = [];
             }
             return proj.cloudFolders;
+        }
+
+        function setFilesScopeMode(activeOnly) {
+            filesActiveProjectOnly = Boolean(activeOnly);
+            renderFilesView();
         }
 
         function setFilesCategoryFilter(cat) {
@@ -8740,32 +8715,22 @@
                 });
             });
 
-            const utilityEntries = ensureWorkspaceUtilityFolders().map(folder => ({
-                folder,
-                scope: 'utility',
-                project: null
-            }));
+            const activeCount = activeProjEntries.length;
+            const totalAllCount = activeProjEntries.length + otherProjEntries.length;
 
-            const totalProjectCount = activeProjEntries.length + (filesActiveProjectOnly ? 0 : otherProjEntries.length);
-            const totalUtilityCount = utilityEntries.length;
-            const totalAllCount = totalProjectCount + totalUtilityCount;
-
+            const cActive = document.getElementById('filesCountActive');
             const cAll = document.getElementById('filesCountAll');
-            const cProj = document.getElementById('filesCountProject');
-            const cUtil = document.getElementById('filesCountUtility');
+            if (cActive) cActive.textContent = activeCount;
             if (cAll) cAll.textContent = totalAllCount;
-            if (cProj) cProj.textContent = totalProjectCount;
-            if (cUtil) cUtil.textContent = totalUtilityCount;
 
-            // Update filter tab button styles
+            // Update workspace scope tab styles
             [
-                { id: 'filesTabAll', key: 'ALL' },
-                { id: 'filesTabProject', key: 'PROJECT' },
-                { id: 'filesTabUtility', key: 'UTILITY' }
+                { id: 'filesTabActive', activeOnly: true },
+                { id: 'filesTabAll', activeOnly: false }
             ].forEach(tab => {
                 const btn = document.getElementById(tab.id);
                 if (!btn) return;
-                const isActive = filesCategoryFilter === tab.key;
+                const isActive = filesActiveProjectOnly === tab.activeOnly;
                 btn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                     isActive
                         ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs wd-theme-text'
@@ -8773,21 +8738,8 @@
                 }`;
             });
 
-            const scopeBtn = document.getElementById('filesProjectScopeBtn');
-            const scopeLbl = document.getElementById('filesProjectScopeLabel');
-            if (scopeBtn && scopeLbl) {
-                scopeBtn.classList.toggle('hidden', filesCategoryFilter === 'UTILITY');
-                scopeLbl.textContent = filesActiveProjectOnly ? t('files_active_proj_only') : t('files_all_projects');
-                scopeBtn.className = `px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-                    filesActiveProjectOnly
-                        ? 'wd-theme-soft-border'
-                        : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-sky-400'
-                }`;
-            }
-
             const filteredActiveProj = sortEntries(activeProjEntries.filter(matchesQuery));
             const filteredOtherProj = filesActiveProjectOnly ? [] : sortEntries(otherProjEntries.filter(matchesQuery));
-            const filteredUtilities = sortEntries(utilityEntries.filter(matchesQuery));
 
             const createCardHtml = (defaultScope, defaultPid) => `
                 <button type="button" onclick="openFolderModal('${defaultScope}', '${escapeHtml(defaultPid || '')}')"
@@ -8805,67 +8757,45 @@
             const sectionsHtml = [];
             const activeProj = allProjects.find(p => p.id === activeId) || plannerData;
 
-            if (filesCategoryFilter === 'ALL' || filesCategoryFilter === 'PROJECT') {
-                if (activeProj && activeProj.id) {
-                    const pColor = getProjectColorHex(activeProj);
-                    const pIcon = activeProj.icon || (activeProj.category === 'Personal' ? 'fa-sun' : 'fa-briefcase');
-                    sectionsHtml.push(`
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between gap-2 px-0.5">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs shrink-0"
-                                        style="background-color:${hexToRgba(pColor, 0.14)};color:${pColor}">
-                                        <i class="fa-solid ${escapeHtml(pIcon)}"></i>
-                                    </span>
-                                    <div class="min-w-0">
-                                        <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 truncate">
-                                            ${escapeHtml(t('files_sec_active_proj'))} — <span style="color:${pColor}">${escapeHtml(activeProj.planTitle || '')}</span>
-                                        </h3>
-                                    </div>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredActiveProj.length}</span>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                                ${filteredActiveProj.map(renderCloudFolderCardHtml).join('')}
-                                ${createCardHtml('project', activeProj.id)}
-                            </div>
-                        </div>
-                    `);
-                }
-
-                if (!filesActiveProjectOnly && filteredOtherProj.length > 0) {
-                    sectionsHtml.push(`
-                        <div class="space-y-3">
-                            <div class="flex items-center gap-2 px-0.5">
-                                <span class="w-7 h-7 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs shrink-0">
-                                    <i class="fa-solid fa-layer-group"></i>
-                                </span>
-                                <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHtml(t('files_sec_other_proj'))}</h3>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredOtherProj.length}</span>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                                ${filteredOtherProj.map(renderCloudFolderCardHtml).join('')}
-                            </div>
-                        </div>
-                    `);
-                }
-            }
-
-            if (filesCategoryFilter === 'ALL' || filesCategoryFilter === 'UTILITY') {
+            if (activeProj && activeProj.id) {
+                const pColor = getProjectColorHex(activeProj);
+                const pIcon = activeProj.icon || (activeProj.category === 'Personal' ? 'fa-sun' : 'fa-briefcase');
                 sectionsHtml.push(`
                     <div class="space-y-3">
                         <div class="flex items-center justify-between gap-2 px-0.5">
-                            <div class="flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs shrink-0">
-                                    <i class="fa-solid fa-toolbox"></i>
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-7 h-7 rounded-xl flex items-center justify-center text-xs shrink-0"
+                                    style="background-color:${hexToRgba(pColor, 0.14)};color:${pColor}">
+                                    <i class="fa-solid ${escapeHtml(pIcon)}"></i>
                                 </span>
-                                <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHtml(t('files_sec_utilities'))}</h3>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredUtilities.length}</span>
+                                <div class="min-w-0">
+                                    <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 truncate">
+                                        ${escapeHtml(t('files_sec_active_proj'))} — <span style="color:${pColor}">${escapeHtml(activeProj.planTitle || '')}</span>
+                                    </h3>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredActiveProj.length}</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                            ${filteredUtilities.map(renderCloudFolderCardHtml).join('')}
-                            ${createCardHtml('utility', '')}
+                            ${filteredActiveProj.map(renderCloudFolderCardHtml).join('')}
+                            ${createCardHtml('project', activeProj.id)}
+                        </div>
+                    </div>
+                `);
+            }
+
+            if (!filesActiveProjectOnly && filteredOtherProj.length > 0) {
+                sectionsHtml.push(`
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2 px-0.5">
+                            <span class="w-7 h-7 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs shrink-0">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </span>
+                            <h3 class="font-display font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">${escapeHtml(t('files_sec_other_proj'))}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${filteredOtherProj.length}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                            ${filteredOtherProj.map(renderCloudFolderCardHtml).join('')}
                         </div>
                     </div>
                 `);
@@ -8973,7 +8903,7 @@
                     delBtn.classList.add('hidden');
                     delBtn.classList.remove('inline-flex');
                 }
-                const inferredScope = defaultScope || (filesCategoryFilter === 'UTILITY' || allProjects.length === 0 ? 'utility' : 'project');
+                const inferredScope = 'project';
                 setFolderModalScope(inferredScope);
                 const targetPid = defaultProjectId || workspaceStore.activeProjectId || (allProjects[0]?.id || '');
                 if (projSelect && targetPid) projSelect.value = targetPid;
