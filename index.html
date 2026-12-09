@@ -945,6 +945,9 @@
                     <div id="sidebarProjectCardHeader" class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 px-0.5 transition-opacity">
                         <span id="sidebarProjectCategoryLabel">Live Project</span>
                         <div class="flex items-center gap-1">
+                            <button id="sidebarProjectGovBtn" onclick="openProjectGovernanceQuick(workspaceStore.activeProjectId)" title="Workspace access governance" class="w-4 h-4 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer">
+                                <i id="sidebarProjectGovIcon" class="fa-solid fa-shield-halved text-[8.5px]"></i>
+                            </button>
                             <button onclick="openProjectModal(null, workspaceStore.activeProjectId)" title="Edit current workspace" class="w-4 h-4 rounded hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer">
                                 <i class="fa-solid fa-pen text-[8px]"></i>
                             </button>
@@ -2057,16 +2060,68 @@
                     <label data-i18n="proj_type_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Workspace Type</label>
                     <input type="hidden" id="projectModalCategory" value="Project" />
                     <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
-                        <button type="button" onclick="setProjectModalCategory('Project')" data-cat="Project"
+                        <button type="button" onclick="setProjectModalCategory('Project', !editingProjectId)" data-cat="Project"
                             class="proj-cat-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
                             <i class="fa-solid fa-briefcase text-sky-500"></i>
                             <span data-i18n="proj_type_project">Project Workspace</span>
                         </button>
-                        <button type="button" onclick="setProjectModalCategory('Personal')" data-cat="Personal"
+                        <button type="button" onclick="setProjectModalCategory('Personal', !editingProjectId)" data-cat="Personal"
                             class="proj-cat-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
                             <i class="fa-regular fa-sun text-sky-500"></i>
                             <span data-i18n="hub_filter_personal">Personal &amp; Daily</span>
                         </button>
+                    </div>
+                </div>
+
+                <!-- Access Governance (Owner Only / Selected Members / All Team) -->
+                <div id="projectModalGovernanceSection" class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 transition-all">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <i class="fa-solid fa-shield-halved wd-theme-text"></i>
+                            <span data-i18n="gov_section_label">Access Governance</span>
+                        </label>
+                        <span id="projectModalOwnerBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                            <i class="fa-solid fa-crown text-[9px]"></i>
+                            <span>Owner</span>
+                        </span>
+                    </div>
+
+                    <input type="hidden" id="projectModalAccessMode" value="all" />
+                    <div id="projectModalAccessModesGrid" class="grid grid-cols-3 gap-1.5 bg-slate-200/60 dark:bg-slate-900/90 p-1 rounded-xl">
+                        <button type="button" onclick="setProjectModalAccessMode('owner')" data-access-mode="owner"
+                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
+                            <i class="fa-solid fa-lock text-[10px]"></i>
+                            <span data-i18n="gov_mode_owner">Owner Only</span>
+                        </button>
+                        <button type="button" onclick="setProjectModalAccessMode('custom')" data-access-mode="custom"
+                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
+                            <i class="fa-solid fa-user-shield text-[10px]"></i>
+                            <span data-i18n="gov_mode_custom">Selected</span>
+                        </button>
+                        <button type="button" onclick="setProjectModalAccessMode('all')" data-access-mode="all"
+                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
+                            <i class="fa-solid fa-users text-[10px]"></i>
+                            <span data-i18n="gov_mode_all">All Team</span>
+                        </button>
+                    </div>
+
+                    <p id="projectModalAccessHint" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug"></p>
+
+                    <!-- Custom Members Checklist + Extra Email Invite -->
+                    <div id="projectModalMembersPickerWrap" class="hidden space-y-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <div id="projectModalMembersAccessList" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
+                        <div id="projectModalExtraEmailRow" class="flex items-center gap-1.5 pt-1">
+                            <input id="projectModalExtraEmailInput" type="email"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectModalAllowedEmail();}"
+                                data-i18n-placeholder="gov_email_ph"
+                                placeholder="Authorize another email..."
+                                class="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-[11px] text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition" />
+                            <button type="button" onclick="addProjectModalAllowedEmail()"
+                                class="px-2.5 py-1.5 rounded-xl wd-theme-soft text-[11px] font-semibold hover:brightness-95 transition cursor-pointer shrink-0">
+                                <i class="fa-solid fa-plus text-[9px] mr-1"></i><span data-i18n="add_btn">Add</span>
+                            </button>
+                        </div>
+                        <div id="projectModalExtraEmailsChips" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
 
@@ -2559,9 +2614,12 @@
                     <!-- Project Selector -->
                     <div id="folderModalProjectWrap">
                         <label data-i18n="folder_project_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Linked Workspace / Project</label>
-                        <select id="folderModalProjectId"
-                            class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition cursor-pointer">
-                        </select>
+                        <div class="relative">
+                            <select id="folderModalProjectId"
+                                class="w-full appearance-none bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-9 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 transition cursor-pointer">
+                            </select>
+                            <i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+                        </div>
                     </div>
 
                     <!-- Folder Name -->
@@ -2710,6 +2768,25 @@
                 folder_desc_ph: 'Short note about what is stored inside this cloud folder...',
                 folder_color_label: 'Folder Color',
                 folder_save_btn: 'Save Folder',
+                gov_section_label: 'Access Governance',
+                gov_mode_owner: 'Owner Only',
+                gov_mode_custom: 'Selected',
+                gov_mode_all: 'All Team',
+                gov_badge_private: 'Private',
+                gov_badge_restricted: 'Restricted',
+                gov_badge_team: 'Team',
+                gov_badge_unclaimed: 'Set Access',
+                gov_hint_owner: 'Locked: only you (the Owner) can see and access this workspace, its tasks and folders.',
+                gov_hint_custom: 'Only the Owner and the team members selected below can see and access this workspace.',
+                gov_hint_all: 'Visible to all authenticated team members in Worldaily.',
+                gov_readonly_notice: 'Only the workspace Owner can change access governance or lock this project.',
+                gov_owner_you: 'You (Owner)',
+                gov_owner_claim: 'You (will become Owner on save)',
+                gov_allowed: 'Allowed',
+                gov_blocked: 'No access',
+                gov_email_ph: 'Authorize by email (optional)...',
+                gov_only_owner_delete: 'Only the workspace Owner can delete this project.',
+                gov_no_other_members: 'No other team members registered yet. You can pre-authorize an email below.',
                 nav_active_views: 'Plan Views',
                 nav_list: 'Executive List',
                 nav_board: 'Kanban Board',
@@ -2965,6 +3042,25 @@
                 folder_desc_ph: 'Breve nota sobre os arquivos ou utilidades desta pasta...',
                 folder_color_label: 'Cor da Pasta',
                 folder_save_btn: 'Salvar Pasta',
+                gov_section_label: 'Governança de Acesso',
+                gov_mode_owner: 'Só Owner',
+                gov_mode_custom: 'Selecionados',
+                gov_mode_all: 'Equipe',
+                gov_badge_private: 'Privado',
+                gov_badge_restricted: 'Restrito',
+                gov_badge_team: 'Equipe',
+                gov_badge_unclaimed: 'Definir Acesso',
+                gov_hint_owner: 'Bloqueado: somente você (Owner) pode ver e acessar este espaço, suas tarefas e pastas.',
+                gov_hint_custom: 'Somente o Owner e os membros marcados abaixo podem ver e acessar este espaço.',
+                gov_hint_all: 'Visível para todos os membros autenticados da equipe no Worldaily.',
+                gov_readonly_notice: 'Somente o criador/proprietário (Owner) pode alterar quem tem acesso ou bloquear este espaço.',
+                gov_owner_you: 'Você (Owner)',
+                gov_owner_claim: 'Você (assumirá como Owner ao salvar)',
+                gov_allowed: 'Com acesso',
+                gov_blocked: 'Bloqueado',
+                gov_email_ph: 'Autorizar por e-mail (opcional)...',
+                gov_only_owner_delete: 'Somente o proprietário (Owner) pode excluir este espaço.',
+                gov_no_other_members: 'Nenhum outro membro registrado ainda. Você pode pré-autorizar um e-mail abaixo.',
                 nav_active_views: 'Visualizações do Plano',
                 nav_list: 'Lista Executiva',
                 nav_board: 'Quadro Kanban',
@@ -3569,6 +3665,8 @@
             const iconEl = document.getElementById('sidebarActiveProjectIcon');
             const catLabel = document.getElementById('sidebarProjectCategoryLabel');
             const listEl = document.getElementById('sidebarProjectsListDropdown');
+            const govBtn = document.getElementById('sidebarProjectGovBtn');
+            const govIcon = document.getElementById('sidebarProjectGovIcon');
 
             if (titleDisplay) {
                 titleDisplay.textContent = plannerData.planTitle || 'Untitled Workspace';
@@ -3588,12 +3686,33 @@
             if (catLabel) {
                 catLabel.textContent = plannerData.category === 'Personal' ? t('personal_plan') : t('active_project');
             }
+            if (govBtn && govIcon) {
+                const hasProj = Boolean(workspaceStore.activeProjectId);
+                govBtn.classList.toggle('hidden', !hasProj);
+                const mode = (plannerData && plannerData.accessMode) || 'all';
+                if (mode === 'owner') {
+                    govIcon.className = 'fa-solid fa-lock text-[8.5px] text-amber-500';
+                    govBtn.title = `${t('gov_section_label')}: ${t('gov_badge_private')}`;
+                } else if (mode === 'custom') {
+                    govIcon.className = 'fa-solid fa-user-shield text-[8.5px] text-sky-500';
+                    govBtn.title = `${t('gov_section_label')}: ${t('gov_badge_restricted')}`;
+                } else {
+                    govIcon.className = 'fa-solid fa-users text-[8.5px]';
+                    govBtn.title = `${t('gov_section_label')}: ${t('gov_badge_team')}`;
+                }
+            }
             if (listEl) {
                 listEl.innerHTML = workspaceStore.projects.map(p => {
                     const isActive = p.id === workspaceStore.activeProjectId;
                     const isPersonal = p.category === 'Personal';
                     const ic = p.icon || (isPersonal ? 'fa-sun' : 'fa-briefcase');
                     const pColor = getProjectColorHex(p);
+                    const pMode = p.accessMode || 'all';
+                    const lockIconHtml = pMode === 'owner'
+                        ? `<i class="fa-solid fa-lock text-[9px] text-amber-500 mt-1 shrink-0" title="${escapeHtml(t('gov_badge_private'))}"></i>`
+                        : (pMode === 'custom'
+                            ? `<i class="fa-solid fa-user-shield text-[9px] text-sky-500 mt-1 shrink-0" title="${escapeHtml(t('gov_badge_restricted'))}"></i>`
+                            : '');
                     return `
                         <button type="button" onclick="selectProject('${p.id}', false); toggleSidebarProjectDropdown(false);"
                             class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-start justify-between gap-2 transition cursor-pointer ${isActive ? 'wd-theme-soft font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
@@ -3601,7 +3720,10 @@
                                 <i class="fa-solid ${ic} text-[11px] mt-0.5 shrink-0" style="color:${pColor}"></i>
                                 <span class="leading-snug break-words">${escapeHtml(p.planTitle)}</span>
                             </span>
-                            ${isActive ? '<i class="fa-solid fa-check text-[10px] mt-1 shrink-0" style="color:${pColor}"></i>' : ''}
+                            <span class="flex items-center gap-1.5 shrink-0">
+                                ${lockIconHtml}
+                                ${isActive ? `<i class="fa-solid fa-check text-[10px] mt-1 shrink-0" style="color:${pColor}"></i>` : ''}
+                            </span>
                         </button>
                     `;
                 }).join('');
@@ -3871,6 +3993,25 @@
                     ? `<span style="background-color:${hexToRgba(projColor, 0.10)};color:${projColor};border-color:${hexToRgba(projColor, 0.25)}" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"><i class="fa-regular fa-sun text-[9px]"></i>${t('card_personal_badge')}</span>`
                     : `<span style="background-color:${hexToRgba(projColor, 0.10)};color:${projColor};border-color:${hexToRgba(projColor, 0.25)}" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold border flex items-center gap-1"><i class="fa-solid fa-briefcase text-[9px]"></i>${t('card_project_badge')}</span>`;
 
+                const accessMode = p.accessMode || 'all';
+                const hasOwner = hasProjectExplicitOwner(p);
+                const canManageGov = canCurrentUserManageProjectGovernance(p);
+                const allowedCount = getProjectAuthorizedMembers(p).length;
+                let accessBadge = '';
+                if (accessMode === 'owner') {
+                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/12 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center gap-1"><i class="fa-solid fa-lock text-[8.5px]"></i>${escapeHtml(t('gov_badge_private'))}</span>`;
+                } else if (accessMode === 'custom') {
+                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/12 text-sky-600 dark:text-sky-400 border border-sky-500/25 flex items-center gap-1"><i class="fa-solid fa-user-shield text-[8.5px]"></i>${escapeHtml(t('gov_badge_restricted'))} (${allowedCount})</span>`;
+                } else if (!hasOwner) {
+                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center gap-1"><i class="fa-solid fa-unlock text-[8.5px]"></i>${escapeHtml(t('gov_badge_unclaimed'))}</span>`;
+                } else {
+                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1"><i class="fa-solid fa-users text-[8.5px]"></i>${escapeHtml(t('gov_badge_team'))}</span>`;
+                }
+
+                const govActionIcon = accessMode === 'owner'
+                    ? 'fa-lock text-amber-500'
+                    : (accessMode === 'custom' ? 'fa-user-shield text-sky-500' : 'fa-shield-halved');
+
                 // Preview up to 2 next active/pending tasks
                 const previewTasks = tasks.filter(t => t.status !== 'Completed').slice(0, 2);
                 const previewHtml = previewTasks.length > 0
@@ -3887,7 +4028,7 @@
                         style="--wd-card-accent:${projColor};${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
                         class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group">
                         <div>
-                            <!-- Top Row: Icon + Badges + Edit/Delete -->
+                            <!-- Top Row: Icon + Badges + Governance/Edit/Delete -->
                             <div class="flex items-start justify-between gap-2 mb-3.5">
                                 <div class="flex items-center gap-2.5">
                                     <div style="background-color:${hexToRgba(projColor, 0.14)};color:${projColor}"
@@ -3897,19 +4038,25 @@
                                     <div class="space-y-1">
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             ${catBadge}
+                                            ${accessBadge}
                                             ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold wd-theme-soft">${t('card_active_badge')}</span>` : ''}
                                         </div>
+                                        ${p.ownerName ? `<p class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1"><i class="fa-solid fa-crown text-[8px] text-amber-500"></i><span>${escapeHtml(p.ownerName)}</span></p>` : ''}
                                     </div>
                                 </div>
 
-                                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                                    <button onclick="openProjectGovernanceQuick('${p.id}')" title="${escapeHtml(t('gov_section_label'))}"
+                                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                                        <i class="fa-solid ${govActionIcon} text-[11px]"></i>
+                                    </button>
                                     <button onclick="openProjectModal(null, '${p.id}')" title="Edit workspace details"
-                                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+                                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid fa-pen text-[11px]"></i>
                                     </button>
-                                    ${allProjects.length > 1 ? `
+                                    ${(allProjects.length > 1 && canManageGov) ? `
                                         <button onclick="deleteProject('${p.id}')" title="Delete workspace"
-                                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition">
+                                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer">
                                             <i class="fa-regular fa-trash-can text-[11px]"></i>
                                         </button>
                                     ` : ''}
@@ -4066,6 +4213,271 @@
             renderProjectModalViewsSelector();
         }
 
+        // ============================================================================
+        // WORKSPACE & PROJECT ACCESS GOVERNANCE ENGINE
+        // ============================================================================
+        let projectModalAllowedMemberIds = new Set();
+        let projectModalAllowedExtraEmails = new Set();
+        let projectModalGovernanceReadOnly = false;
+        const pendingDeletedProjectIds = new Set();
+
+        function getCurrentUserIdentity(membersOverride = null) {
+            const membersList = Array.isArray(membersOverride)
+                ? membersOverride
+                : (Array.isArray(workspaceStore.members) ? workspaceStore.members : []);
+            const uid = (typeof fbCurrentUser !== 'undefined' && fbCurrentUser && fbCurrentUser.uid)
+                ? String(fbCurrentUser.uid)
+                : '';
+            const email = (typeof fbCurrentUser !== 'undefined' && fbCurrentUser && fbCurrentUser.email)
+                ? String(fbCurrentUser.email).trim().toLowerCase()
+                : '';
+            const matched = membersList.find(m =>
+                (uid && m.uid && m.uid === uid) ||
+                (email && m.email && m.email.toLowerCase() === email) ||
+                (activeUserId && m.id === activeUserId)
+            );
+            const memberId = matched ? matched.id : (activeUserId || '');
+            const displayName = (matched && (matched.fullName || matched.name)) ||
+                (typeof fbCurrentUser !== 'undefined' && fbCurrentUser && fbCurrentUser.displayName) ||
+                email ||
+                'Workspace Owner';
+            return { uid, email, memberId, displayName, member: matched || null };
+        }
+
+        function hasProjectExplicitOwner(proj) {
+            return Boolean(proj && (proj.ownerUid || proj.ownerEmail || proj.ownerMemberId));
+        }
+
+        function isMemberProjectOwner(member, proj) {
+            if (!member || !proj || !hasProjectExplicitOwner(proj)) return false;
+            if (proj.ownerUid && member.uid && proj.ownerUid === member.uid) return true;
+            if (proj.ownerEmail && member.email && proj.ownerEmail.toLowerCase() === member.email.toLowerCase()) return true;
+            if (proj.ownerMemberId && member.id && proj.ownerMemberId === member.id) return true;
+            return false;
+        }
+
+        function isCurrentUserProjectOwner(proj, membersOverride = null) {
+            if (!proj || !hasProjectExplicitOwner(proj)) return false;
+            const me = getCurrentUserIdentity(membersOverride);
+            if (me.uid && proj.ownerUid && proj.ownerUid === me.uid) return true;
+            if (me.email && proj.ownerEmail && proj.ownerEmail.toLowerCase() === me.email) return true;
+            if (me.memberId && proj.ownerMemberId && proj.ownerMemberId === me.memberId) return true;
+            return false;
+        }
+
+        function canCurrentUserManageProjectGovernance(proj, membersOverride = null) {
+            if (!proj) return true;
+            if (!hasProjectExplicitOwner(proj)) return true; // Legacy project without owner yet — claimable
+            return isCurrentUserProjectOwner(proj, membersOverride);
+        }
+
+        function canCurrentUserAccessProject(proj, membersOverride = null) {
+            if (!proj) return false;
+            if (typeof fbCurrentUser === 'undefined' || !fbCurrentUser) return true;
+            if (isCurrentUserProjectOwner(proj, membersOverride)) return true;
+
+            const mode = proj.accessMode || 'all';
+            if (mode === 'owner') {
+                return !hasProjectExplicitOwner(proj);
+            }
+            if (mode === 'custom') {
+                const me = getCurrentUserIdentity(membersOverride);
+                const allowedUids = Array.isArray(proj.allowedUids) ? proj.allowedUids : [];
+                const allowedEmails = Array.isArray(proj.allowedEmails) ? proj.allowedEmails.map(e => String(e).toLowerCase()) : [];
+                const allowedMemberIds = Array.isArray(proj.allowedMemberIds) ? proj.allowedMemberIds : [];
+                if (me.uid && allowedUids.includes(me.uid)) return true;
+                if (me.email && allowedEmails.includes(me.email)) return true;
+                if (me.memberId && allowedMemberIds.includes(me.memberId)) return true;
+                return false;
+            }
+            return true;
+        }
+
+        function getProjectAuthorizedMembers(proj) {
+            const allMembers = Array.isArray(workspaceStore.members) && workspaceStore.members.length > 0
+                ? workspaceStore.members
+                : (Array.isArray(plannerData?.members) ? plannerData.members : []);
+            if (!proj || !proj.accessMode || proj.accessMode === 'all' || !hasProjectExplicitOwner(proj)) {
+                return allMembers;
+            }
+            const allowedUids = Array.isArray(proj.allowedUids) ? proj.allowedUids : [];
+            const allowedEmails = Array.isArray(proj.allowedEmails) ? proj.allowedEmails.map(e => String(e).toLowerCase()) : [];
+            const allowedMemberIds = Array.isArray(proj.allowedMemberIds) ? proj.allowedMemberIds : [];
+
+            const filtered = allMembers.filter(m => {
+                if (isMemberProjectOwner(m, proj)) return true;
+                if (proj.accessMode === 'owner') return false;
+                if (m.id && allowedMemberIds.includes(m.id)) return true;
+                if (m.uid && allowedUids.includes(m.uid)) return true;
+                if (m.email && allowedEmails.includes(m.email.toLowerCase())) return true;
+                return false;
+            });
+            return filtered.length > 0 ? filtered : allMembers.filter(m => isMemberProjectOwner(m, proj));
+        }
+
+        function setProjectModalAccessMode(mode) {
+            if (projectModalGovernanceReadOnly) return;
+            const normalized = ['owner', 'custom', 'all'].includes(mode) ? mode : 'all';
+            const input = document.getElementById('projectModalAccessMode');
+            if (input) input.value = normalized;
+
+            document.querySelectorAll('.proj-access-btn').forEach(btn => {
+                const isSel = btn.getAttribute('data-access-mode') === normalized;
+                btn.className = `proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition ${
+                    projectModalGovernanceReadOnly ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                } text-center ${
+                    isSel
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                }`;
+            });
+
+            const hintEl = document.getElementById('projectModalAccessHint');
+            if (hintEl) {
+                if (projectModalGovernanceReadOnly) {
+                    hintEl.textContent = t('gov_readonly_notice');
+                } else if (normalized === 'owner') {
+                    hintEl.textContent = t('gov_hint_owner');
+                } else if (normalized === 'custom') {
+                    hintEl.textContent = t('gov_hint_custom');
+                } else {
+                    hintEl.textContent = t('gov_hint_all');
+                }
+            }
+
+            const pickerWrap = document.getElementById('projectModalMembersPickerWrap');
+            if (pickerWrap) {
+                pickerWrap.classList.toggle('hidden', normalized !== 'custom');
+            }
+            if (normalized === 'custom') {
+                renderProjectModalMembersAccessList();
+            }
+        }
+
+        function toggleProjectModalAllowedMember(memberId) {
+            if (projectModalGovernanceReadOnly) return;
+            if (projectModalAllowedMemberIds.has(memberId)) {
+                projectModalAllowedMemberIds.delete(memberId);
+            } else {
+                projectModalAllowedMemberIds.add(memberId);
+            }
+            renderProjectModalMembersAccessList();
+        }
+
+        function addProjectModalAllowedEmail() {
+            if (projectModalGovernanceReadOnly) return;
+            const input = document.getElementById('projectModalExtraEmailInput');
+            const raw = (input?.value || '').trim().toLowerCase();
+            if (!raw || !raw.includes('@')) return;
+            const matchingMember = (workspaceStore.members || []).find(m => m.email && m.email.toLowerCase() === raw);
+            if (matchingMember) {
+                projectModalAllowedMemberIds.add(matchingMember.id);
+            } else {
+                projectModalAllowedExtraEmails.add(raw);
+            }
+            if (input) input.value = '';
+            renderProjectModalMembersAccessList();
+        }
+
+        function removeProjectModalAllowedEmail(email) {
+            if (projectModalGovernanceReadOnly) return;
+            projectModalAllowedExtraEmails.delete(String(email).toLowerCase());
+            renderProjectModalMembersAccessList();
+        }
+
+        function renderProjectModalMembersAccessList() {
+            const listEl = document.getElementById('projectModalMembersAccessList');
+            const chipsEl = document.getElementById('projectModalExtraEmailsChips');
+            const extraRow = document.getElementById('projectModalExtraEmailRow');
+            if (!listEl) return;
+
+            const editingProj = editingProjectId ? (workspaceStore.projects || []).find(p => p.id === editingProjectId) : null;
+            const me = getCurrentUserIdentity();
+            const allMembers = workspaceStore.members || [];
+
+            if (extraRow) {
+                extraRow.classList.toggle('hidden', projectModalGovernanceReadOnly);
+            }
+
+            const otherMembersCount = allMembers.filter(m => {
+                const isOwnerRow = (editingProj && hasProjectExplicitOwner(editingProj))
+                    ? isMemberProjectOwner(m, editingProj)
+                    : (m.id === me.memberId || (me.uid && m.uid === me.uid) || (me.email && m.email && m.email.toLowerCase() === me.email));
+                return !isOwnerRow;
+            }).length;
+
+            listEl.innerHTML = allMembers.map(m => {
+                const isOwnerRow = (editingProj && hasProjectExplicitOwner(editingProj))
+                    ? isMemberProjectOwner(m, editingProj)
+                    : (m.id === me.memberId || (me.uid && m.uid === me.uid) || (me.email && m.email && m.email.toLowerCase() === me.email));
+                const isAllowed = isOwnerRow || projectModalAllowedMemberIds.has(m.id);
+
+                if (isOwnerRow) {
+                    return `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/8 border border-amber-500/25">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i class="fa-solid fa-crown text-amber-500 text-xs w-4 text-center shrink-0"></i>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(m.fullName || m.name || 'Owner')}</p>
+                                    ${m.email ? `<p class="text-[10px] text-slate-400 truncate">${escapeHtml(m.email)}</p>` : ''}
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold shrink-0">Owner</span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <button type="button" onclick="toggleProjectModalAllowedMember('${escapeHtml(m.id)}')"
+                        ${projectModalGovernanceReadOnly ? 'disabled' : ''}
+                        class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition ${
+                            projectModalGovernanceReadOnly ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'
+                        } ${
+                            isAllowed
+                                ? 'bg-white dark:bg-slate-900 border-sky-400/70 dark:border-sky-500/60'
+                                : 'bg-white/60 dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-700/70 opacity-75 hover:opacity-100'
+                        }">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i class="fa-regular fa-user ${isAllowed ? 'wd-theme-text' : 'text-slate-400'} text-xs w-4 text-center shrink-0"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(m.fullName || m.name)}</p>
+                                ${m.email ? `<p class="text-[10px] text-slate-400 truncate">${escapeHtml(m.email)}</p>` : ''}
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0 ${
+                            isAllowed
+                                ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                        }">
+                            <i class="fa-solid ${isAllowed ? 'fa-circle-check' : 'fa-lock'} text-[9.5px]"></i>
+                            <span>${escapeHtml(isAllowed ? t('gov_allowed') : t('gov_blocked'))}</span>
+                        </span>
+                    </button>
+                `;
+            }).join('') + (otherMembersCount === 0
+                ? `<p class="text-[11px] text-slate-400 dark:text-slate-500 italic px-1 pt-1">${escapeHtml(t('gov_no_other_members'))}</p>`
+                : '');
+
+            if (chipsEl) {
+                chipsEl.innerHTML = Array.from(projectModalAllowedExtraEmails).map(em => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/12 text-sky-600 dark:text-sky-400 text-[10.5px] font-semibold">
+                        <i class="fa-regular fa-envelope text-[9.5px]"></i>
+                        <span>${escapeHtml(em)}</span>
+                        ${!projectModalGovernanceReadOnly ? `
+                            <button type="button" onclick="removeProjectModalAllowedEmail('${escapeHtml(em)}')" class="hover:text-rose-500 cursor-pointer">
+                                <i class="fa-solid fa-xmark text-[9.5px]"></i>
+                            </button>
+                        ` : ''}
+                    </span>
+                `).join('');
+            }
+        }
+
+        function openProjectGovernanceQuick(projectId) {
+            if (!projectId) return;
+            openProjectModal(null, projectId, true);
+        }
+
         function setProjectModalCategory(cat, applyDefaultViews = false) {
             document.getElementById('projectModalCategory').value = cat;
             document.querySelectorAll('.proj-cat-btn').forEach(btn => {
@@ -4081,6 +4493,9 @@
                     ? ['grid', 'board', 'calendar', 'charts', 'mindmap']
                     : [...ALL_PROJECT_VIEW_IDS];
                 renderProjectModalViewsSelector();
+                if (!editingProjectId) {
+                    setProjectModalAccessMode(cat === 'Personal' ? 'owner' : 'all');
+                }
             }
         }
 
@@ -4168,9 +4583,14 @@
             renderProjectModalIconSelector();
         }
 
-        function openProjectModal(presetCategory = 'Project', projectId = null) {
+        function openProjectModal(presetCategory = 'Project', projectId = null, focusGovernance = false) {
             editingProjectId = projectId;
             const heading = document.getElementById('projectModalHeading');
+            const ownerBadge = document.getElementById('projectModalOwnerBadge');
+            const me = getCurrentUserIdentity();
+            const extraEmailInput = document.getElementById('projectModalExtraEmailInput');
+            if (extraEmailInput) extraEmailInput.value = '';
+
             if (projectId) {
                 const proj = workspaceStore.projects.find(p => p.id === projectId);
                 if (!proj) return;
@@ -4183,8 +4603,56 @@
                 setProjectModalIcon(proj.icon || 'fa-layer-group');
                 renderProjectModalColorSelector();
                 renderProjectModalViewsSelector();
+
+                const hasOwner = hasProjectExplicitOwner(proj);
+                const canManageGov = canCurrentUserManageProjectGovernance(proj);
+                projectModalGovernanceReadOnly = !canManageGov;
+
+                if (ownerBadge) {
+                    if (!hasOwner) {
+                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(t('gov_owner_claim'))}</span>`;
+                    } else if (isCurrentUserProjectOwner(proj)) {
+                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(t('gov_owner_you'))}</span>`;
+                    } else {
+                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>Owner: ${escapeHtml(proj.ownerName || proj.ownerEmail || 'Owner')}</span>`;
+                    }
+                }
+
+                // Hydrate allowed members & emails
+                const allowedMids = new Set(Array.isArray(proj.allowedMemberIds) ? proj.allowedMemberIds : []);
+                const allowedUids = Array.isArray(proj.allowedUids) ? proj.allowedUids : [];
+                const allowedEmails = Array.isArray(proj.allowedEmails) ? proj.allowedEmails.map(e => String(e).toLowerCase()) : [];
+                const matchedEmails = new Set();
+                (workspaceStore.members || []).forEach(m => {
+                    if ((m.uid && allowedUids.includes(m.uid)) || (m.email && allowedEmails.includes(m.email.toLowerCase()))) {
+                        allowedMids.add(m.id);
+                    }
+                    if (m.email) matchedEmails.add(m.email.toLowerCase());
+                });
+                projectModalAllowedMemberIds = allowedMids;
+                projectModalAllowedExtraEmails = new Set(
+                    allowedEmails.filter(em => em && (!proj.ownerEmail || em !== proj.ownerEmail.toLowerCase()) && !matchedEmails.has(em))
+                );
+
+                // Temporarily unlock setter so initial state renders cleanly even when read-only
+                const wasReadOnly = projectModalGovernanceReadOnly;
+                projectModalGovernanceReadOnly = false;
+                setProjectModalAccessMode(proj.accessMode || 'all');
+                projectModalGovernanceReadOnly = wasReadOnly;
+                if (wasReadOnly) {
+                    const hintEl = document.getElementById('projectModalAccessHint');
+                    if (hintEl) hintEl.textContent = t('gov_readonly_notice');
+                    document.querySelectorAll('.proj-access-btn').forEach(b => b.classList.add('opacity-60', 'cursor-not-allowed'));
+                    renderProjectModalMembersAccessList();
+                }
             } else {
                 const cat = presetCategory || 'Project';
+                projectModalGovernanceReadOnly = false;
+                projectModalAllowedMemberIds = new Set();
+                projectModalAllowedExtraEmails = new Set();
+                if (ownerBadge) {
+                    ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(me.displayName)} • ${escapeHtml(t('gov_owner_you'))}</span>`;
+                }
                 if (heading) heading.innerHTML = `<i class="fa-solid fa-layer-group wd-theme-text"></i><span>${currentLang === 'pt' ? 'Criar Novo Projeto / Plano' : 'Create New Workspace'}</span>`;
                 document.getElementById('projectModalTitle').value = '';
                 document.getElementById('projectModalDesc').value = '';
@@ -4192,11 +4660,21 @@
                 document.getElementById('projectModalColor').value = '#0284C7';
                 setProjectModalIcon(cat === 'Personal' ? 'fa-sun' : 'fa-briefcase');
                 renderProjectModalColorSelector();
+                setProjectModalAccessMode(cat === 'Personal' ? 'owner' : 'all');
             }
             const modal = document.getElementById('projectModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            setTimeout(() => document.getElementById('projectModalTitle')?.focus(), 50);
+            setTimeout(() => {
+                if (focusGovernance) {
+                    const govSec = document.getElementById('projectModalGovernanceSection');
+                    govSec?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    govSec?.classList.add('ring-2', 'ring-amber-400');
+                    setTimeout(() => govSec?.classList.remove('ring-2', 'ring-amber-400'), 1400);
+                } else {
+                    document.getElementById('projectModalTitle')?.focus();
+                }
+            }, 60);
         }
 
         function closeProjectModal() {
@@ -4204,6 +4682,45 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             editingProjectId = null;
+            projectModalGovernanceReadOnly = false;
+        }
+
+        function buildGovernancePayloadForSave(existingProj = null) {
+            const me = getCurrentUserIdentity();
+            const accessMode = document.getElementById('projectModalAccessMode')?.value || 'all';
+            const ownerUid = (existingProj && existingProj.ownerUid) ? existingProj.ownerUid : me.uid;
+            const ownerEmail = (existingProj && existingProj.ownerEmail) ? existingProj.ownerEmail : me.email;
+            const ownerMemberId = (existingProj && existingProj.ownerMemberId) ? existingProj.ownerMemberId : me.memberId;
+            const ownerName = (existingProj && existingProj.ownerName) ? existingProj.ownerName : me.displayName;
+
+            const allowedMemberIds = [];
+            const allowedUids = [];
+            const allowedEmails = new Set(Array.from(projectModalAllowedExtraEmails));
+
+            if (ownerMemberId) allowedMemberIds.push(ownerMemberId);
+            if (ownerUid) allowedUids.push(ownerUid);
+            if (ownerEmail) allowedEmails.add(ownerEmail.toLowerCase());
+
+            if (accessMode === 'custom') {
+                (workspaceStore.members || []).forEach(m => {
+                    if (projectModalAllowedMemberIds.has(m.id)) {
+                        if (m.id && !allowedMemberIds.includes(m.id)) allowedMemberIds.push(m.id);
+                        if (m.uid && !allowedUids.includes(m.uid)) allowedUids.push(m.uid);
+                        if (m.email) allowedEmails.add(m.email.toLowerCase());
+                    }
+                });
+            }
+
+            return {
+                ownerUid,
+                ownerEmail,
+                ownerMemberId,
+                ownerName,
+                accessMode,
+                allowedMemberIds,
+                allowedUids,
+                allowedEmails: Array.from(allowedEmails)
+            };
         }
 
         function saveProjectFromModal() {
@@ -4218,6 +4735,12 @@
             const color = document.getElementById('projectModalColor')?.value || '#0284C7';
             const enabledViews = projectModalSelectedViews.length > 0 ? [...projectModalSelectedViews] : [...ALL_PROJECT_VIEW_IDS];
 
+            // Capture any typed email not yet added via + Add
+            const pendingExtraEmail = (document.getElementById('projectModalExtraEmailInput')?.value || '').trim().toLowerCase();
+            if (!projectModalGovernanceReadOnly && pendingExtraEmail && pendingExtraEmail.includes('@')) {
+                addProjectModalAllowedEmail();
+            }
+
             if (editingProjectId) {
                 const proj = workspaceStore.projects.find(p => p.id === editingProjectId);
                 if (proj) {
@@ -4227,8 +4750,15 @@
                     proj.icon = icon;
                     proj.color = color;
                     proj.enabledViews = enabledViews;
+                    if (canCurrentUserManageProjectGovernance(proj)) {
+                        Object.assign(proj, buildGovernancePayloadForSave(hasProjectExplicitOwner(proj) ? proj : null));
+                    }
                 }
                 closeProjectModal();
+                const authIds = new Set(getProjectAuthorizedMembers(plannerData).map(m => m.id));
+                if (currentFilterId !== 'ALL' && !authIds.has(currentFilterId)) {
+                    currentFilterId = 'ALL';
+                }
                 applyActiveProjectTheme();
                 applyActiveProjectEnabledViews();
                 saveDataState('Workspace updated!');
@@ -4248,6 +4778,7 @@
                         { id: 'b-' + Date.now() + '-5', name: 'Done',      dot: '#10B981' }
                     ];
 
+                const govPayload = buildGovernancePayloadForSave(null);
                 const newProj = {
                     id: 'p-' + Date.now(),
                     planTitle: title,
@@ -4256,10 +4787,12 @@
                     icon,
                     color,
                     enabledViews,
+                    ...govPayload,
                     lastUpdated: new Date().toISOString(),
                     buckets: defaultBuckets,
                     members: workspaceStore.members,
                     labelsCatalog: JSON.parse(JSON.stringify(DEFAULT_LABELS_CATALOG)),
+                    cloudFolders: [],
                     tasks: []
                 };
                 workspaceStore.projects.push(newProj);
@@ -4272,12 +4805,17 @@
         }
 
         function deleteProject(projectId) {
+            const target = workspaceStore.projects.find(p => p.id === projectId);
+            if (!target) return;
+            if (!canCurrentUserManageProjectGovernance(target)) {
+                showToast(t('gov_only_owner_delete'));
+                return;
+            }
             if (workspaceStore.projects.length <= 1) {
                 showToast('At least one workspace must remain active.');
                 return;
             }
-            const target = workspaceStore.projects.find(p => p.id === projectId);
-            if (!target) return;
+            pendingDeletedProjectIds.add(projectId);
             workspaceStore.projects = workspaceStore.projects.filter(p => p.id !== projectId);
             if (workspaceStore.activeProjectId === projectId) {
                 workspaceStore.activeProjectId = workspaceStore.projects[0].id;
@@ -4360,7 +4898,7 @@
                             <i class="fa-regular fa-user text-[11px] ${assignees.length ? 'wd-theme-text' : 'text-slate-400'} absolute left-2.5 pointer-events-none"></i>
                             <select onchange="inlineUpdateTask('${task.id}', 'assignedTo', this.value)" class="appearance-none bg-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 text-xs text-slate-700 dark:text-slate-200 pl-7 pr-6 py-1 rounded-lg outline-none cursor-pointer w-full truncate transition">
                                 <option value="" class="dark:bg-slate-900">${t('unassigned')}</option>
-                                ${plannerData.members.map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
+                                ${getProjectAuthorizedMembers(plannerData).map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
                             </select>
                             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 absolute right-2 pointer-events-none"></i>
                         </div>
@@ -4477,7 +5015,7 @@
                                 <i class="fa-regular fa-user text-[10px] ${assignees.length ? 'wd-theme-text' : 'text-slate-400'}"></i>
                                 <select onchange="inlineUpdateTask('${task.id}', 'assignedTo', this.value)" class="bg-transparent text-slate-700 dark:text-slate-300 font-medium outline-none truncate max-w-[140px]">
                                     <option value="" class="dark:bg-slate-900">${t('unassigned')}</option>
-                                    ${plannerData.members.map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
+                                    ${getProjectAuthorizedMembers(plannerData).map(m => `<option value="${m.id}" class="dark:bg-slate-900" ${m.id === (assignees[0]?.id || '') ? 'selected' : ''}>${m.fullName}</option>`).join('')}
                                 </select>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
@@ -7534,689 +8072,6 @@
                             };
                         }
                     });
-                });
-            });
-
-            return { x: snappedX, y: snappedY, guideX, guideY };
-        }
-
-        function renderMindMapGuides(guideX, guideY) {
-            const g = document.getElementById('mindMapGuidesGroup');
-            if (!g) return;
-            let html = '';
-            const accent = getComputedStyle(document.documentElement).getPropertyValue('--wd-accent').trim() || '#0EA5E9';
-            if (guideX) {
-                html += `<line x1="${guideX.x}" y1="${guideX.y1}" x2="${guideX.x}" y2="${guideX.y2}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
-            }
-            if (guideY) {
-                html += `<line x1="${guideY.x1}" y1="${guideY.y}" x2="${guideY.x2}" y2="${guideY.y}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
-            }
-            g.innerHTML = html;
-        }
-
-        function startMindMapPortConnect(e, sourceNodeId, side) {
-            if (e.button !== undefined && e.button !== 0) return;
-            e.stopPropagation();
-            e.preventDefault();
-            const vp = document.getElementById('mindMapViewport');
-            if (!vp) return;
-            vp.dataset.mmConnecting = '1';
-            const box = getMindMapNodeBox(sourceNodeId);
-            const portCoords = {
-                top:    [box.cx, box.y],
-                right:  [box.right, box.cy],
-                bottom: [box.cx, box.bottom],
-                left:   [box.x, box.cy]
-            };
-            const [sx, sy] = portCoords[side] || [box.right, box.cy];
-            mmConnectDragState = { sourceId: sourceNodeId, sx, sy, hoverTargetId: null };
-            mindMapSelectedNodeId = sourceNodeId;
-            mindMapSelectedIds = new Set([sourceNodeId]);
-            mindMapSelectedBubbleId = null;
-            renderMindMapNodesSelection();
-        }
-
-        function connectMindMapNodes(fromId, toId) {
-            if (!fromId || !toId || fromId === toId) return false;
-            const mm = ensureProjectMindMap();
-            const exists = mm.edges.some(ed =>
-                (ed.from === fromId && ed.to === toId) || (ed.from === toId && ed.to === fromId)
-            );
-            if (!exists) {
-                pushMindMapUndoSnapshot();
-                mm.edges.push({ id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), from: fromId, to: toId });
-                saveDataState('');
-                return true;
-            }
-            return false;
-        }
-
-        function bindMindMapCanvasEvents() {
-            if (mindMapListenersBound) return;
-            mindMapListenersBound = true;
-            const vp = document.getElementById('mindMapViewport');
-            const scrollWrap = document.getElementById('mindMapScrollWrapper');
-            if (!vp) return;
-
-            // Trackpad pinch / Ctrl+Wheel / Cmd+Wheel zoom directly over the canvas
-            if (scrollWrap) {
-                scrollWrap.addEventListener('wheel', (e) => {
-                    if (e.ctrlKey || e.metaKey) {
-                        e.preventDefault();
-                        const factor = e.deltaY < 0 ? 0.08 : -0.08;
-                        setMindMapZoom(mmZoom + factor, e.clientX, e.clientY);
-                    }
-                }, { passive: false });
-            }
-
-            // Global Mind Map Keyboard Shortcuts: Cmd+Z / Ctrl+Z Undo, Zoom (+/-), and Delete
-            window.addEventListener('keydown', (e) => {
-                if (currentView !== 'mindmap') return;
-                if (typeof wdTourActive !== 'undefined' && wdTourActive) return;
-
-                const activeEl = document.activeElement;
-                const tag = activeEl?.tagName?.toLowerCase();
-                const isExternalInput = (tag === 'input' || tag === 'textarea' || tag === 'select') && activeEl?.id !== 'mindMapFloatingDescInput';
-                const isContentEditable = activeEl?.getAttribute?.('contenteditable') === 'true';
-
-                // Ctrl+Z (Windows/Linux) or Command+Z (Mac) -> Undo Mind Map action
-                if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-                    if (isExternalInput) return;
-                    if (isContentEditable) activeEl.blur();
-                    if (activeEl?.id === 'mindMapFloatingDescInput') closeMindMapFloatingDesc(true);
-                    e.preventDefault();
-                    undoMindMapAction();
-                    return;
-                }
-
-                // Ctrl/Cmd + (+ / - / 0) Zoom shortcuts
-                if ((e.metaKey || e.ctrlKey) && !isExternalInput && !isContentEditable) {
-                    if (e.key === '=' || e.key === '+') {
-                        e.preventDefault();
-                        stepMindMapZoom(0.1);
-                        return;
-                    }
-                    if (e.key === '-') {
-                        e.preventDefault();
-                        stepMindMapZoom(-0.1);
-                        return;
-                    }
-                    if (e.key === '0') {
-                        e.preventDefault();
-                        setMindMapZoom(1);
-                        return;
-                    }
-                }
-
-                // Delete / Backspace to remove selected bubble or selected nodes (when not typing text)
-                if ((e.key === 'Delete' || e.key === 'Backspace') && !isExternalInput && !isContentEditable && activeEl?.id !== 'mindMapFloatingDescInput') {
-                    if (mindMapSelectedBubbleId) {
-                        e.preventDefault();
-                        deleteMindMapBubble(mindMapSelectedBubbleId);
-                    } else if (mindMapSelectedIds.size > 0) {
-                        e.preventDefault();
-                        const mm = ensureProjectMindMap();
-                        pushMindMapUndoSnapshot();
-                        const delSet = new Set(mindMapSelectedIds);
-                        mm.nodes = mm.nodes.filter(n => !delSet.has(n.id));
-                        mm.edges = mm.edges.filter(ed => !delSet.has(ed.from) && !delSet.has(ed.to));
-                        mindMapSelectedIds.clear();
-                        mindMapSelectedNodeId = null;
-                        saveDataState('');
-                    }
-                }
-            });
-
-            vp.addEventListener('pointerdown', (e) => {
-                if (e.button !== undefined && e.button !== 0) return;
-                if (e.target.closest('#mindMapFloatingDesc')) return;
-                if (e.target.closest('[data-mm-node]') || e.target.closest('.mm-edge-group') || e.target.closest('[data-mm-bubble]')) return;
-
-                if (mmFloatingDescNodeId) closeMindMapFloatingDesc(true);
-
-                const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
-
-                if (mindMapTool === 'draw') {
-                    mmDrawState = { points: [[x, y]], color: mindMapColor };
-                    const live = document.getElementById('mindMapLiveStroke');
-                    if (live) {
-                        live.setAttribute('stroke', mindMapColor);
-                        live.setAttribute('d', `M ${x} ${y}`);
-                    }
-                    return;
-                }
-
-                // Clear selection or start marquee selection box on empty canvas
-                const isAdditive = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
-                if (!isAdditive) {
-                    mindMapSelectedNodeId = null;
-                    mindMapSelectedIds.clear();
-                    mindMapSelectedBubbleId = null;
-                    mindMapConnectSourceId = null;
-                    renderMindMapNodesSelection();
-                }
-                if (mindMapTool === 'select') {
-                    mmMarqueeState = { startX: x, startY: y, Additive: isAdditive, baseSet: new Set(mindMapSelectedIds) };
-                    const boxEl = document.getElementById('mindMapMarqueeBox');
-                    if (boxEl) {
-                        boxEl.style.left = `${x}px`;
-                        boxEl.style.top = `${y}px`;
-                        boxEl.style.width = '0px';
-                        boxEl.style.height = '0px';
-                        boxEl.classList.remove('hidden');
-                    }
-                }
-            });
-
-            window.addEventListener('pointermove', (e) => {
-                const vpEl = document.getElementById('mindMapViewport');
-                if (!vpEl) return;
-
-                if (mmConnectDragState) {
-                    const { x: mx, y: my } = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    const liveEdge = document.getElementById('mindMapLiveEdge');
-                    const hoveredEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mm-node]');
-                    const hoveredId = hoveredEl ? hoveredEl.getAttribute('data-mm-node') : null;
-                    mmConnectDragState.hoverTargetId = (hoveredId && hoveredId !== mmConnectDragState.sourceId) ? hoveredId : null;
-
-                    let tx = mx, ty = my;
-                    if (mmConnectDragState.hoverTargetId) {
-                        const tb = getMindMapNodeBox(mmConnectDragState.hoverTargetId);
-                        tx = tb.cx;
-                        ty = tb.cy;
-                    }
-                    if (liveEdge) {
-                        const { sx, sy } = mmConnectDragState;
-                        const cx = (sx + tx) / 2;
-                        liveEdge.setAttribute('stroke', mindMapColor || '#0284C7');
-                        liveEdge.setAttribute('d', `M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${tx} ${ty}`);
-                    }
-                    return;
-                }
-
-                if (mmNodeResizeState) {
-                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    const dx = pt.x - mmNodeResizeState.startPtX;
-                    if (!mmNodeResizeState.moved && Math.abs(dx) < 2) return;
-                    if (!mmNodeResizeState.undoPushed) {
-                        pushMindMapUndoSnapshot();
-                        mmNodeResizeState.undoPushed = true;
-                    }
-                    mmNodeResizeState.moved = true;
-                    let nextW = Math.max(160, Math.min(560, Math.round(mmNodeResizeState.origW + dx)));
-
-                    // Magnetic snap to other cards' right edges AND matching widths + dashed vertical guide line
-                    const mm = ensureProjectMindMap();
-                    const activeNode = mmNodeResizeState.node;
-                    const activeBox = getMindMapNodeBox(activeNode.id);
-                    const rawRight = activeNode.x + nextW;
-                    const snapThreshold = 8;
-                    let bestDiff = snapThreshold + 1;
-                    let guideX = null;
-
-                    mm.nodes.forEach(other => {
-                        if (mmNodeResizeState.resizingIds.has(other.id)) return;
-                        const ob = getMindMapNodeBox(other.id);
-                        // 1) Align right edge with another card's right edge
-                        const diffRight = Math.abs(rawRight - ob.right);
-                        if (diffRight <= snapThreshold && diffRight < bestDiff) {
-                            bestDiff = diffRight;
-                            nextW = Math.max(160, Math.min(560, Math.round(ob.right - activeNode.x)));
-                            guideX = {
-                                x: Math.round(ob.right),
-                                y1: Math.min(activeBox.y, ob.y) - 18,
-                                y2: Math.max(activeBox.bottom, ob.bottom) + 18
-                            };
-                        }
-                        // 2) Match exact width of another card (even in a different column)
-                        const diffW = Math.abs(nextW - ob.w);
-                        if (diffW <= snapThreshold && diffW < bestDiff) {
-                            bestDiff = diffW;
-                            nextW = ob.w;
-                            guideX = {
-                                x: Math.round(activeNode.x + nextW),
-                                y1: activeBox.y - 18,
-                                y2: activeBox.bottom + 18
-                            };
-                        }
-                    });
-
-                    mmNodeResizeState.resizingIds.forEach(id => {
-                        const target = mm.nodes.find(n => n.id === id);
-                        if (!target) return;
-                        target.width = nextW;
-                        const el = document.querySelector(`[data-mm-node="${id}"]`);
-                        if (el) {
-                            el.style.width = `${nextW}px`;
-                            el.style.maxWidth = 'none';
-                        }
-                    });
-                    renderMindMapGuides(guideX, null);
-                    renderMindMapSvgOnly();
-                    if (mmFloatingDescNodeId && mmNodeResizeState.resizingIds.has(mmFloatingDescNodeId)) {
-                        positionMindMapFloatingDesc(mmFloatingDescNodeId);
-                    }
-                    return;
-                }
-
-                if (mmBubbleResizeState) {
-                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    const dx = pt.x - mmBubbleResizeState.startPtX;
-                    const dy = pt.y - mmBubbleResizeState.startPtY;
-                    if (!mmBubbleResizeState.moved && Math.hypot(dx, dy) < 2) return;
-                    if (!mmBubbleResizeState.undoPushed) {
-                        pushMindMapUndoSnapshot();
-                        mmBubbleResizeState.undoPushed = true;
-                    }
-                    mmBubbleResizeState.moved = true;
-                    const bub = mmBubbleResizeState.bubble;
-                    const c = mmBubbleResizeState.corner;
-                    const minW = 140, minH = 90;
-
-                    if (c.includes('e')) {
-                        bub.w = Math.max(minW, Math.round(mmBubbleResizeState.origW + dx));
-                    }
-                    if (c.includes('s')) {
-                        bub.h = Math.max(minH, Math.round(mmBubbleResizeState.origH + dy));
-                    }
-                    if (c.includes('w')) {
-                        const nextW = Math.max(minW, Math.round(mmBubbleResizeState.origW - dx));
-                        bub.x = Math.max(12, Math.round(mmBubbleResizeState.origX + (mmBubbleResizeState.origW - nextW)));
-                        bub.w = nextW;
-                    }
-                    if (c.includes('n')) {
-                        const nextH = Math.max(minH, Math.round(mmBubbleResizeState.origH - dy));
-                        bub.y = Math.max(12, Math.round(mmBubbleResizeState.origY + (mmBubbleResizeState.origH - nextH)));
-                        bub.h = nextH;
-                    }
-
-                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
-                    if (bubEl) {
-                        bubEl.style.left = `${bub.x}px`;
-                        bubEl.style.top = `${bub.y}px`;
-                        bubEl.style.width = `${bub.w}px`;
-                        bubEl.style.height = `${bub.h}px`;
-                    }
-                    return;
-                }
-
-                if (mmBubbleDragState) {
-                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    let dx = pt.x - mmBubbleDragState.startPtX;
-                    let dy = pt.y - mmBubbleDragState.startPtY;
-                    if (!mmBubbleDragState.moved && Math.hypot(dx, dy) < 3) return;
-                    if (!mmBubbleDragState.undoPushed) {
-                        pushMindMapUndoSnapshot();
-                        mmBubbleDragState.undoPushed = true;
-                    }
-                    mmBubbleDragState.moved = true;
-
-                    const bub = mmBubbleDragState.bubble;
-                    dx = Math.max(12 - mmBubbleDragState.origX, dx);
-                    dy = Math.max(12 - mmBubbleDragState.origY, dy);
-                    bub.x = Math.round(mmBubbleDragState.origX + dx);
-                    bub.y = Math.round(mmBubbleDragState.origY + dy);
-
-                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
-                    if (bubEl) {
-                        bubEl.style.left = `${bub.x}px`;
-                        bubEl.style.top = `${bub.y}px`;
-                    }
-
-                    if (mmBubbleDragState.enclosedBubblesOrig && mmBubbleDragState.enclosedBubblesOrig.size > 0 && !e.altKey) {
-                        const mm = ensureProjectMindMap();
-                        mmBubbleDragState.enclosedBubblesOrig.forEach((orig, bId) => {
-                            const childBub = (mm.bubbles || []).find(x => x.id === bId);
-                            if (!childBub) return;
-                            childBub.x = Math.max(12, Math.round(orig.x + dx));
-                            childBub.y = Math.max(12, Math.round(orig.y + dy));
-                            const el = document.querySelector(`[data-mm-bubble="${bId}"]`);
-                            if (el) {
-                                el.style.left = `${childBub.x}px`;
-                                el.style.top = `${childBub.y}px`;
-                            }
-                        });
-                    }
-
-                    if (mmBubbleDragState.enclosedOrig.size > 0 && !e.altKey) {
-                        const mm = ensureProjectMindMap();
-                        mmBubbleDragState.enclosedOrig.forEach((orig, nId) => {
-                            const node = mm.nodes.find(x => x.id === nId);
-                            if (!node) return;
-                            node.x = Math.max(12, Math.round(orig.x + dx));
-                            node.y = Math.max(12, Math.round(orig.y + dy));
-                            const el = document.querySelector(`[data-mm-node="${nId}"]`);
-                            if (el) {
-                                el.style.left = `${node.x}px`;
-                                el.style.top = `${node.y}px`;
-                            }
-                        });
-                        renderMindMapSvgOnly();
-                    }
-                    return;
-                }
-
-                if (mmDragState) {
-                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    const dx = pt.x - mmDragState.startPointerX;
-                    const dy = pt.y - mmDragState.startPointerY;
-                    if (!mmDragState.moved && Math.hypot(dx, dy) < 3) return;
-                    if (!mmDragState.undoPushed) {
-                        pushMindMapUndoSnapshot();
-                        mmDragState.undoPushed = true;
-                    }
-                    mmDragState.moved = true;
-                    if (mmDragState.handleEl) mmDragState.handleEl.classList.add('dragging');
-
-                    const mm = ensureProjectMindMap();
-                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize(mm);
-                    const primaryOrig = mmDragState.origPositions.get(mmDragState.node.id);
-                    let rawX = Math.max(12, Math.min(canvasW - mmDragState.boxW - 12, Math.round(primaryOrig.x + dx)));
-                    let rawY = Math.max(12, Math.min(canvasH - mmDragState.boxH - 12, Math.round(primaryOrig.y + dy)));
-
-                    if (e.shiftKey) {
-                        rawX = snapMmCoord(rawX, 20);
-                        rawY = snapMmCoord(rawY, 20);
-                    }
-
-                    const snap = computeMagneticSnapAndGuides(mmDragState.node, rawX, rawY, mmDragState.boxW, mmDragState.boxH, mmDragState.movingIds);
-                    let appliedDx = snap.x - primaryOrig.x;
-                    let appliedDy = snap.y - primaryOrig.y;
-
-                    // Keep relative group spacing intact when hitting top/left canvas boundaries
-                    let minOrigX = Infinity, minOrigY = Infinity;
-                    mmDragState.origPositions.forEach(pos => {
-                        if (pos.x < minOrigX) minOrigX = pos.x;
-                        if (pos.y < minOrigY) minOrigY = pos.y;
-                    });
-                    if (Number.isFinite(minOrigX)) appliedDx = Math.max(12 - minOrigX, appliedDx);
-                    if (Number.isFinite(minOrigY)) appliedDy = Math.max(12 - minOrigY, appliedDy);
-
-                    mmDragState.movingIds.forEach(id => {
-                        const n = mm.nodes.find(item => item.id === id);
-                        const orig = mmDragState.origPositions.get(id);
-                        if (!n || !orig) return;
-                        n.x = Math.round(orig.x + appliedDx);
-                        n.y = Math.round(orig.y + appliedDy);
-                        const el = document.querySelector(`[data-mm-node="${id}"]`);
-                        if (el) {
-                            el.style.left = n.x + 'px';
-                            el.style.top = n.y + 'px';
-                        }
-                    });
-                    renderMindMapGuides(snap.guideX, snap.guideY);
-                    renderMindMapSvgOnly();
-                    if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
-                } else if (mmMarqueeState) {
-                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize();
-                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    const curX = Math.max(0, Math.min(canvasW, pt.x));
-                    const curY = Math.max(0, Math.min(canvasH, pt.y));
-                    const x1 = Math.min(mmMarqueeState.startX, curX);
-                    const y1 = Math.min(mmMarqueeState.startY, curY);
-                    const w = Math.abs(curX - mmMarqueeState.startX);
-                    const h = Math.abs(curY - mmMarqueeState.startY);
-                    const boxEl = document.getElementById('mindMapMarqueeBox');
-                    if (boxEl) {
-                        boxEl.style.left = `${x1}px`;
-                        boxEl.style.top = `${y1}px`;
-                        boxEl.style.width = `${w}px`;
-                        boxEl.style.height = `${h}px`;
-                    }
-                    if (w > 4 || h > 4) {
-                        const nextSet = new Set(mmMarqueeState.Additive ? mmMarqueeState.baseSet : []);
-                        const mm = ensureProjectMindMap();
-                        mm.nodes.forEach(n => {
-                            const nb = getMindMapNodeBox(n.id);
-                            const intersects = !(nb.right < x1 || nb.x > x1 + w || nb.bottom < y1 || nb.y > y1 + h);
-                            if (intersects) nextSet.add(n.id);
-                        });
-                        mindMapSelectedIds = nextSet;
-                        mindMapSelectedNodeId = [...nextSet][0] || null;
-                        renderMindMapNodesSelection();
-                    }
-                } else if (mmDrawState) {
-                    const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
-                    mmDrawState.points.push([x, y]);
-                    const live = document.getElementById('mindMapLiveStroke');
-                    if (live) {
-                        const d = mmDrawState.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-                        live.setAttribute('d', d);
-                    }
-                }
-            });
-
-            window.addEventListener('pointerup', (e) => {
-                if (mmConnectDragState) {
-                    const liveEdge = document.getElementById('mindMapLiveEdge');
-                    if (liveEdge) liveEdge.setAttribute('d', '');
-                    const vpEl = document.getElementById('mindMapViewport');
-                    if (vpEl) vpEl.dataset.mmConnecting = mindMapTool === 'connect' ? '1' : '0';
-                    const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mm-node]');
-                    const targetId = targetEl ? targetEl.getAttribute('data-mm-node') : mmConnectDragState.hoverTargetId;
-                    const srcId = mmConnectDragState.sourceId;
-                    mmConnectDragState = null;
-                    if (targetId && targetId !== srcId) {
-                        connectMindMapNodes(srcId, targetId);
-                    }
-                }
-                if (mmNodeResizeState) {
-                    const wasMoved = mmNodeResizeState.moved;
-                    mmNodeResizeState = null;
-                    renderMindMapGuides(null, null);
-                    if (wasMoved) saveDataState('');
-                }
-                if (mmBubbleResizeState) {
-                    const wasMoved = mmBubbleResizeState.moved;
-                    mmBubbleResizeState = null;
-                    if (wasMoved) saveDataState('');
-                }
-                if (mmBubbleDragState) {
-                    const wasMoved = mmBubbleDragState.moved;
-                    mmBubbleDragState = null;
-                    if (wasMoved) saveDataState('');
-                }
-                if (mmDragState) {
-                    if (mmDragState.handleEl) mmDragState.handleEl.classList.remove('dragging');
-                    renderMindMapGuides(null, null);
-                    const wasMoved = mmDragState.moved;
-                    const toggleOffId = mmDragState.toggleOffOnClickId;
-                    mmDragState = null;
-                    if (wasMoved) {
-                        saveDataState('');
-                    } else if (toggleOffId) {
-                        mindMapSelectedIds.delete(toggleOffId);
-                        mindMapSelectedNodeId = [...mindMapSelectedIds][0] || null;
-                        renderMindMapNodesSelection();
-                    }
-                }
-                if (mmMarqueeState) {
-                    mmMarqueeState = null;
-                    document.getElementById('mindMapMarqueeBox')?.classList.add('hidden');
-                }
-                if (mmDrawState) {
-                    const live = document.getElementById('mindMapLiveStroke');
-                    if (live) live.setAttribute('d', '');
-                    if (mmDrawState.points.length > 1) {
-                        const mm = ensureProjectMindMap();
-                        pushMindMapUndoSnapshot();
-                        const d = mmDrawState.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-                        mm.strokes.push({ id: 's-' + Date.now(), d, color: mmDrawState.color });
-                        mmDrawState = null;
-                        saveDataState('');
-                    } else {
-                        mmDrawState = null;
-                    }
-                }
-            });
-        }
-
-        function handleMindMapEditableFocus(e, nodeId) {
-            if (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId)) return;
-            mindMapSelectedNodeId = nodeId;
-            mindMapSelectedIds = new Set([nodeId]);
-            mindMapSelectedBubbleId = null;
-            renderMindMapNodesSelection();
-        }
-
-        function handleMindMapNodePointerDown(e, nodeId) {
-            if (e.button !== undefined && e.button !== 0) return;
-            const isPort = e.target.closest('.mm-port');
-            const isNodeResize = e.target.closest('[data-mm-node-resize]');
-            const isDeleteBtn = e.target.closest('[data-mm-delete]');
-            const isDescToggleBtn = e.target.closest('[data-mm-toggle-desc]');
-            const isEditable = e.target.closest('[data-mm-editable]');
-            if (isPort || isNodeResize || isDeleteBtn || isDescToggleBtn) return;
-
-            e.stopPropagation();
-            const mm = ensureProjectMindMap();
-            const node = mm.nodes.find(n => n.id === nodeId);
-            if (!node) return;
-
-            mindMapSelectedBubbleId = null;
-
-            if (mindMapTool === 'connect') {
-                if (!mindMapConnectSourceId) {
-                    mindMapConnectSourceId = nodeId;
-                    mindMapSelectedNodeId = nodeId;
-                    mindMapSelectedIds = new Set([nodeId]);
-                    renderMindMapNodesSelection();
-                } else if (mindMapConnectSourceId !== nodeId) {
-                    const src = mindMapConnectSourceId;
-                    mindMapConnectSourceId = null;
-                    if (!connectMindMapNodes(src, nodeId)) renderMindMapView();
-                } else {
-                    mindMapConnectSourceId = null;
-                    renderMindMapNodesSelection();
-                }
-                return;
-            }
-
-            // Multi-selection management: Command (Mac), Ctrl (Windows/Linux), or Shift + Click
-            const isMultiKey = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
-            let toggleOffOnClickId = null;
-
-            if (isMultiKey) {
-                e.preventDefault();
-                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
-                    document.activeElement.blur();
-                }
-                if (mindMapSelectedIds.has(nodeId)) {
-                    toggleOffOnClickId = nodeId;
-                } else {
-                    mindMapSelectedIds.add(nodeId);
-                    mindMapSelectedNodeId = nodeId;
-                }
-                renderMindMapNodesSelection();
-            } else {
-                if (!mindMapSelectedIds.has(nodeId)) {
-                    mindMapSelectedIds = new Set([nodeId]);
-                }
-                mindMapSelectedNodeId = nodeId;
-                renderMindMapNodesSelection();
-            }
-
-            // Sync active color indicator to selected node
-            if (node.color) {
-                mindMapColor = node.color;
-                document.querySelectorAll('#mmColorPicker [data-mm-color]').forEach(btn => {
-                    const isSel = btn.getAttribute('data-mm-color') === node.color;
-                    btn.classList.toggle('ring-2', isSel);
-                    btn.classList.toggle('ring-offset-1', isSel);
-                    btn.classList.toggle('ring-sky-500', isSel);
-                });
-            }
-
-            // If user clicked inside an editable field of a single card WITHOUT Cmd/Ctrl/Shift, let them type naturally
-            const isDraggingMultiGroup = mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId);
-            if (isEditable && !isMultiKey && !isDraggingMultiGroup) return;
-            if (isEditable && isDraggingMultiGroup) {
-                e.preventDefault();
-                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
-                    document.activeElement.blur();
-                }
-            }
-
-            if (mindMapTool === 'select') {
-                const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
-                const box = getMindMapNodeBox(nodeId);
-                const movingIds = new Set(mindMapSelectedIds.size > 0 ? mindMapSelectedIds : [nodeId]);
-                const origPositions = new Map();
-                movingIds.forEach(id => {
-                    const item = mm.nodes.find(x => x.id === id);
-                    if (item) origPositions.set(id, { x: item.x, y: item.y });
-                });
-
-                mmDragState = {
-                    node,
-                    handleEl: e.target.closest('.mm-drag-handle'),
-                    startPointerX: pt.x,
-                    startPointerY: pt.y,
-                    boxW: box.w,
-                    boxH: box.h,
-                    movingIds,
-                    origPositions,
-                    toggleOffOnClickId,
-                    moved: false,
-                    undoPushed: false
-                };
-            }
-        }
-
-        function renderMindMapNodesSelection() {
-            document.querySelectorAll('[data-mm-node]').forEach(el => {
-                const id = el.getAttribute('data-mm-node');
-                const isSel = mindMapSelectedIds.has(id) || id === mindMapSelectedNodeId || id === mindMapConnectSourceId;
-                el.classList.toggle('mm-selected', isSel);
-                el.classList.toggle('ring-2', isSel);
-                el.classList.toggle('ring-sky-500', isSel);
-            });
-            document.querySelectorAll('[data-mm-bubble]').forEach(el => {
-                const bid = el.getAttribute('data-mm-bubble');
-                const isSel = bid === mindMapSelectedBubbleId;
-                el.classList.toggle('mm-bubble-selected', isSel);
-                el.classList.toggle('ring-2', isSel);
-                el.classList.toggle('ring-sky-500', isSel);
-            });
-            const badge = document.getElementById('mmSelectionCountBadge');
-            if (badge) {
-                const count = mindMapSelectedIds.size;
-                if (count > 1) {
-                    badge.textContent = currentLang === 'pt'
-                        ? `${count} selecionadas — arraste p/ mover ou clique + Bolha`
-                        : `${count} selected — drag together or click + Bubble`;
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            }
-        }
-
-        function computeSmartEdgePath(fromBox, toBox) {
-            const dx = toBox.cx - fromBox.cx;
-            const dy = toBox.cy - fromBox.cy;
-            let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
-
-            if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
-                if (dx >= 0) {
-                    x1 = fromBox.right; y1 = fromBox.cy;
-                    x2 = toBox.x;     y2 = toBox.cy;
-                } else {
-                    x1 = fromBox.x;     y1 = fromBox.cy;
-                    x2 = toBox.right; y2 = toBox.cy;
-                }
-                const bend = Math.max(40, Math.abs(x2 - x1) * 0.48);
-                c1x = x1 + (dx >= 0 ? bend : -bend); c1y = y1;
-                c2x = x2 - (dx >= 0 ? bend : -bend); c2y = y2;
-            } else {
-                if (dy >= 0) {
-                    x1 = fromBox.cx; y1 = fromBox.bottom;
-                    x2 = toBox.cx;   y2 = toBox.y;
-                } else {
-                    x1 = fromBox.cx; y1 = fromBox.y;
-                    x2 = toBox.cx;   y2 = toBox.bottom;
-                }
-                const bend = Math.max(36, Math.abs(y2 - y1) * 0.48);
                 c1x = x1; c1y = y1 + (dy >= 0 ? bend : -bend);
                 c2x = x2; c2y = y2 - (dy >= 0 ? bend : -bend);
             }
@@ -9071,7 +8926,8 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } }, y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, stepSize: 1, font: { size: 10 } } } } }
             });
 
-            const memberLabels = plannerData.members.map(m => m.fullName);
+            const authChartMembers = getProjectAuthorizedMembers(plannerData);
+            const memberLabels = authChartMembers.map(m => m.fullName);
             const ctxM = document.getElementById('chartMembersCanvas').getContext('2d');
             if (chartMembersInstance) chartMembersInstance.destroy();
             chartMembersInstance = new Chart(ctxM, {
@@ -9079,9 +8935,9 @@
                 data: {
                     labels: memberLabels,
                     datasets: [
-                        { label: tStatus('Not started'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Not started').length), backgroundColor: chartSoft, barThickness: 28, borderRadius: 5 },
-                        { label: tStatus('In progress'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'In progress').length), backgroundColor: chartAccent, barThickness: 28, borderRadius: 5 },
-                        { label: tStatus('Completed'), data: plannerData.members.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Completed').length), backgroundColor: '#10B981', barThickness: 28, borderRadius: 5 }
+                        { label: tStatus('Not started'), data: authChartMembers.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Not started').length), backgroundColor: chartSoft, barThickness: 28, borderRadius: 5 },
+                        { label: tStatus('In progress'), data: authChartMembers.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'In progress').length), backgroundColor: chartAccent, barThickness: 28, borderRadius: 5 },
+                        { label: tStatus('Completed'), data: authChartMembers.map(m => tasks.filter(t => getTaskAssignees(t).includes(m.id) && t.status === 'Completed').length), backgroundColor: '#10B981', barThickness: 28, borderRadius: 5 }
                     ]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } }, y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, stepSize: 1, font: { size: 10 } } } } }
@@ -9121,7 +8977,7 @@
                 plannerData.buckets = [{ id: 'b-backlog', name: 'To do', dot: '#0284C7' }];
             }
             if (!Array.isArray(plannerData.tasks)) plannerData.tasks = [];
-            const membersList = Array.isArray(plannerData.members) ? plannerData.members : (workspaceStore.members || []);
+            const membersList = getProjectAuthorizedMembers(plannerData);
 
             const bucketSelect = document.getElementById('modalTaskBucket');
             if (bucketSelect) {
@@ -9511,6 +9367,10 @@
         function renderMemberFilterButtons() {
             const container = document.getElementById('memberFilterContainer');
             const mobileChips = document.getElementById('mobileMemberChipsContainer');
+            const visibleMembers = getProjectAuthorizedMembers(plannerData);
+            if (currentFilterId !== 'ALL' && !visibleMembers.some(m => m.id === currentFilterId)) {
+                currentFilterId = 'ALL';
+            }
             const allActive = currentFilterId === 'ALL';
             let html = `
                 <button onclick="quickFilterMember('ALL')" class="nav-item justify-between ${allActive ? 'active' : ''}">
@@ -9521,7 +9381,7 @@
                     <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">${plannerData.tasks.length}</span>
                 </button>
             `;
-            html += plannerData.members.map(m => {
+            html += visibleMembers.map(m => {
                 const isActive = currentFilterId === m.id;
                 const count = plannerData.tasks.filter(t => getTaskAssignees(t).includes(m.id)).length;
                 return `
@@ -9543,7 +9403,7 @@
                         <span>All (${plannerData.tasks.length})</span>
                     </button>
                 `;
-                chipsHtml += plannerData.members.map(m => {
+                chipsHtml += visibleMembers.map(m => {
                     const isActive = currentFilterId === m.id;
                     const count = plannerData.tasks.filter(t => getTaskAssignees(t).includes(m.id)).length;
                     const firstName = m.fullName.split(' ')[0];
@@ -11347,7 +11207,10 @@ ${assistantReply}`;
                 filterSelect.value = forumProjectFilter;
             }
 
+            const accessibleProjIds = new Set((workspaceStore.projects || []).map(pr => pr.id));
             const visiblePosts = forumPosts.filter(p => {
+                // Never expose forum topics tied to a restricted/private project the current user cannot access
+                if (p.projectId && !accessibleProjIds.has(p.projectId)) return false;
                 if (forumProjectFilter === 'ALL') return true;
                 if (forumProjectFilter === '__GENERAL__') return !p.projectId;
                 return p.projectId === forumProjectFilter;
@@ -11571,8 +11434,13 @@ ${assistantReply}`;
                         startFirestoreRealtimeListeners();
                     } else {
                         stopFirestoreRealtimeListeners();
+                        pendingDeletedProjectIds.clear();
                         activeUserId = '';
                         workspaceStore = JSON.parse(JSON.stringify(DEFAULT_WORKSPACE_STORE));
+                        try {
+                            localStorage.removeItem(LOCAL_STORAGE_STORE_KEY);
+                            localStorage.removeItem(LOCAL_STORAGE_DATA_KEY);
+                        } catch (e) {}
                         bindActiveProjectReference();
                         renderSidebarProjectSelector();
                         renderMemberFilterButtons();
@@ -11902,47 +11770,58 @@ ${assistantReply}`;
             fbIsApplyingRemote = true;
             try {
                 const members = fbRemoteCache.membersJson ? JSON.parse(fbRemoteCache.membersJson) : workspaceStore.members;
+                workspaceStore.members = members;
+                if (fbCurrentUser) {
+                    syncAuthenticatedUserToMembers(fbCurrentUser, true);
+                }
+
+                // Filter remote projects strictly to those the authenticated user is authorized to access
+                const accessibleProjectIds = projectIds.filter(pid =>
+                    canCurrentUserAccessProject(fbRemoteCache.projects[pid], workspaceStore.members)
+                );
+
                 const tasksByProject = {};
+                const allowedPidSet = new Set(accessibleProjectIds);
                 Object.values(fbRemoteCache.tasks).forEach(task => {
                     const pid = task.projectId;
-                    if (!pid) return;
+                    if (!pid || !allowedPidSet.has(pid)) return;
                     if (!tasksByProject[pid]) tasksByProject[pid] = [];
                     tasksByProject[pid].push(task);
                 });
 
-                const rebuiltProjects = projectIds
+                const rebuiltProjects = accessibleProjectIds
                     .map(pid => {
                         const meta = fbRemoteCache.projects[pid];
                         return {
                             ...meta,
-                            members,
+                            members: workspaceStore.members,
                             tasks: tasksByProject[pid] || []
                         };
                     })
                     .sort((a, b) => (a.createdAt || a.id).localeCompare(b.createdAt || b.id));
 
                 const prevActiveId = workspaceStore.activeProjectId;
-                workspaceStore.members = members;
                 if (fbRemoteCache.utilityFoldersJson) {
                     workspaceStore.utilityFolders = JSON.parse(fbRemoteCache.utilityFoldersJson);
                 } else if (!Array.isArray(workspaceStore.utilityFolders)) {
                     workspaceStore.utilityFolders = [];
                 }
                 workspaceStore.projects = rebuiltProjects;
-                workspaceStore.activeProjectId = rebuiltProjects.some(p => p.id === prevActiveId)
-                    ? prevActiveId
-                    : rebuiltProjects[0].id;
+                workspaceStore.activeProjectId = rebuiltProjects.length > 0
+                    ? (rebuiltProjects.some(p => p.id === prevActiveId) ? prevActiveId : rebuiltProjects[0].id)
+                    : '';
 
                 bindActiveProjectReference();
-                if (fbCurrentUser) {
-                    syncAuthenticatedUserToMembers(fbCurrentUser, true);
-                }
                 snapshotLastSyncedState();
 
                 try {
                     localStorage.setItem(LOCAL_STORAGE_STORE_KEY, JSON.stringify(workspaceStore));
                     localStorage.setItem(LOCAL_STORAGE_DATA_KEY, JSON.stringify(plannerData));
                 } catch (e) {}
+
+                if (rebuiltProjects.length === 0 && currentView !== 'projects') {
+                    currentView = 'projects';
+                }
 
                 renderSidebarProjectSelector();
                 renderHeaderAvatars();
@@ -12042,21 +11921,31 @@ ${assistantReply}`;
             });
 
             Object.keys(fbLastSynced.projects).forEach(oldPid => {
-                if (!currentProjIds.has(oldPid)) {
+                if (!currentProjIds.has(oldPid) && pendingDeletedProjectIds.has(oldPid)) {
                     ops.push({ type: 'delete', ref: fbDb.collection('projects').doc(oldPid) });
                 }
             });
 
             Object.keys(fbLastSynced.tasks).forEach(oldTid => {
                 if (!currentTaskIds.has(oldTid)) {
-                    ops.push({ type: 'delete', ref: fbDb.collection('tasks').doc(oldTid) });
+                    let tProjId = fbRemoteCache.tasks[oldTid]?.projectId || '';
+                    if (!tProjId && fbLastSynced.tasks[oldTid]) {
+                        try { tProjId = JSON.parse(fbLastSynced.tasks[oldTid]).projectId || ''; } catch (e) {}
+                    }
+                    if (currentProjIds.has(tProjId) || pendingDeletedProjectIds.has(tProjId)) {
+                        ops.push({ type: 'delete', ref: fbDb.collection('tasks').doc(oldTid) });
+                    }
                 }
             });
 
-            if (ops.length === 0) return;
+            if (ops.length === 0) {
+                pendingDeletedProjectIds.clear();
+                return;
+            }
 
             try {
                 await commitFirestoreOps(ops);
+                pendingDeletedProjectIds.clear();
                 snapshotLastSyncedState();
                 updateSyncIndicator(t('sync_realtime'), true);
             } catch (err) {
