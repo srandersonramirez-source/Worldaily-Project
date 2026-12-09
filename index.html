@@ -11861,6 +11861,82 @@ ${assistantReply}`;
             }
         }
 
+        let editingForumPostId = null;
+        let editingForumCommentRef = null; // { postId, commentId }
+
+        function startEditForumPost(postId) {
+            editingForumPostId = postId;
+            editingForumCommentRef = null;
+            renderGlobalForum();
+            setTimeout(() => document.getElementById(`forum-edit-body-${postId}`)?.focus(), 30);
+        }
+
+        function cancelEditForumPost() {
+            editingForumPostId = null;
+            renderGlobalForum();
+        }
+
+        async function saveEditForumPost(postId) {
+            if (!fbDb || !fbCurrentUser) return;
+            const post = forumPosts.find(p => p.id === postId);
+            if (!post || post.authorUid !== fbCurrentUser.uid) return;
+            const titleEl = document.getElementById(`forum-edit-title-${postId}`);
+            const bodyEl = document.getElementById(`forum-edit-body-${postId}`);
+            const nextTitle = (titleEl?.value || '').trim();
+            const nextBody = (bodyEl?.value || '').trim();
+            if (!nextTitle && !nextBody) {
+                showToast(currentLang === 'pt' ? 'Escreva um título ou mensagem!' : 'Write a title or message!');
+                return;
+            }
+            editingForumPostId = null;
+            try {
+                await fbDb.collection('forum_posts').doc(postId).update({
+                    title: nextTitle || post.title || t('forum_general'),
+                    body: nextBody,
+                    editedAt: new Date().toISOString()
+                });
+                showToast(currentLang === 'pt' ? 'Post atualizado!' : 'Post updated!');
+            } catch (err) {
+                console.error('Edit forum post error:', err);
+                showToast(currentLang === 'pt' ? 'Erro ao editar post.' : 'Failed to update post.');
+            }
+        }
+
+        function startEditForumComment(postId, commentId) {
+            editingForumPostId = null;
+            editingForumCommentRef = { postId, commentId };
+            renderGlobalForum();
+            setTimeout(() => document.getElementById(`forum-edit-comment-${commentId}`)?.focus(), 30);
+        }
+
+        function cancelEditForumComment() {
+            editingForumCommentRef = null;
+            renderGlobalForum();
+        }
+
+        async function saveEditForumComment(postId, commentId) {
+            if (!fbDb || !fbCurrentUser) return;
+            const post = forumPosts.find(p => p.id === postId);
+            if (!post) return;
+            const inputEl = document.getElementById(`forum-edit-comment-${commentId}`);
+            const nextText = (inputEl?.value || '').trim();
+            if (!nextText) return;
+            const updatedComments = (post.comments || []).map(c => {
+                if (c.id === commentId && c.authorUid === fbCurrentUser.uid) {
+                    return { ...c, text: nextText, editedAt: new Date().toISOString() };
+                }
+                return c;
+            });
+            editingForumCommentRef = null;
+            try {
+                await fbDb.collection('forum_posts').doc(postId).update({ comments: updatedComments });
+                showToast(currentLang === 'pt' ? 'Comentário atualizado!' : 'Comment updated!');
+            } catch (err) {
+                console.error('Edit comment error:', err);
+                showToast(currentLang === 'pt' ? 'Erro ao editar comentário.' : 'Failed to update comment.');
+            }
+        }
+
         function renderGlobalForum() {
             const feed = document.getElementById('forumPostsFeed');
             const projSelect = document.getElementById('forumPostProjectSelect');
@@ -11909,8 +11985,12 @@ ${assistantReply}`;
                 return;
             }
 
+            const editedTag = currentLang === 'pt' ? 'editado' : 'edited';
+            const saveLbl = currentLang === 'pt' ? 'Salvar' : 'Save';
+
             feed.innerHTML = visiblePosts.map(post => {
                 const isAuthor = fbCurrentUser && post.authorUid === fbCurrentUser.uid;
+                const isEditingPost = isAuthor && editingForumPostId === post.id;
                 const comments = Array.isArray(post.comments) ? post.comments : [];
                 const postProj = post.projectId ? (workspaceStore.projects || []).find(pr => pr.id === post.projectId) : null;
                 const postBadgePal = postProj ? computeProjectAccentPalette(getProjectColorHex(postProj)) : null;
@@ -11926,21 +12006,44 @@ ${assistantReply}`;
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(post.authorName)}</span>
-                                        <span class="text-[10px] text-slate-400 dark:text-slate-500">${formatForumTimestamp(post.createdAt)}</span>
+                                        <span class="text-[10px] text-slate-400 dark:text-slate-500">${formatForumTimestamp(post.createdAt)}${post.editedAt ? ` · ${editedTag}` : ''}</span>
                                         ${post.projectName ? `<span style="${postBadgePal ? `background-color:${postBadgePal.soft};color:${postBadgePal.textAccent}` : ''}" class="px-2 py-0.5 rounded-md ${postBadgePal ? '' : 'wd-theme-soft'} text-[10px] font-semibold">${escapeHtml(post.projectName)}</span>` : ''}
                                     </div>
                                 </div>
                             </div>
                             ${isAuthor ? `
-                                <button onclick="deleteForumPost('${post.id}')" title="Delete post" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer shrink-0">
-                                    <i class="fa-regular fa-trash-can text-xs"></i>
-                                </button>` : ''}
+                                <div class="flex items-center gap-0.5 shrink-0">
+                                    <button onclick="startEditForumPost('${post.id}')" title="${currentLang === 'pt' ? 'Editar post' : 'Edit post'}" class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                                        <i class="fa-solid fa-pen text-[11px]"></i>
+                                    </button>
+                                    <button onclick="deleteForumPost('${post.id}')" title="${currentLang === 'pt' ? 'Excluir post' : 'Delete post'}" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer">
+                                        <i class="fa-regular fa-trash-can text-xs"></i>
+                                    </button>
+                                </div>` : ''}
                         </div>
 
-                        <div class="space-y-1">
-                            <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(post.title)}</h4>
-                            ${post.body ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(post.body)}</p>` : ''}
-                        </div>
+                        ${isEditingPost ? `
+                            <div class="space-y-2">
+                                <input id="forum-edit-title-${post.id}" type="text" value="${escapeHtml(post.title || '')}"
+                                    onkeydown="if(event.key==='Escape') cancelEditForumPost();"
+                                    class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-sm font-display font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500 transition" />
+                                <textarea id="forum-edit-body-${post.id}" rows="3"
+                                    onkeydown="if(event.key==='Escape') cancelEditForumPost(); if((event.metaKey||event.ctrlKey)&&event.key==='Enter') saveEditForumPost('${post.id}');"
+                                    class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed outline-none focus:border-sky-500 resize-y transition">${escapeHtml(post.body || '')}</textarea>
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <button type="button" onclick="cancelEditForumPost()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">${t('cancel_btn')}</button>
+                                    <button type="button" onclick="saveEditForumPost('${post.id}')" class="px-3.5 py-1.5 rounded-xl wd-theme-btn text-white text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer">
+                                        <i class="fa-solid fa-check text-[10px]"></i>
+                                        <span>${saveLbl}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="space-y-1">
+                                <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white">${escapeHtml(post.title)}</h4>
+                                ${post.body ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(post.body)}</p>` : ''}
+                            </div>
+                        `}
 
                         <!-- Comments Thread -->
                         <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
@@ -11948,19 +12051,35 @@ ${assistantReply}`;
                                 <div class="space-y-2 pl-3 border-l-2 border-sky-200 dark:border-sky-900/70">
                                     ${comments.map(c => {
                                         const isCommentAuthor = fbCurrentUser && c.authorUid === fbCurrentUser.uid;
+                                        const isEditingComment = isCommentAuthor && editingForumCommentRef && editingForumCommentRef.postId === post.id && editingForumCommentRef.commentId === c.id;
                                         return `
                                             <div class="flex items-start justify-between gap-2 group bg-slate-50/80 dark:bg-slate-800/40 rounded-xl px-3 py-2">
-                                                <div class="min-w-0">
+                                                <div class="min-w-0 flex-1">
                                                     <div class="flex items-center gap-2">
                                                         <span class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(c.authorName)}</span>
-                                                        <span class="text-[10px] text-slate-400">${formatForumTimestamp(c.createdAt)}</span>
+                                                        <span class="text-[10px] text-slate-400">${formatForumTimestamp(c.createdAt)}${c.editedAt ? ` · ${editedTag}` : ''}</span>
                                                     </div>
-                                                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words whitespace-pre-wrap">${escapeHtml(c.text)}</p>
+                                                    ${isEditingComment ? `
+                                                        <div class="mt-1.5 flex items-center gap-1.5">
+                                                            <input id="forum-edit-comment-${c.id}" type="text" value="${escapeHtml(c.text || '')}"
+                                                                onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditForumComment('${post.id}','${c.id}');} if(event.key==='Escape') cancelEditForumComment();"
+                                                                class="flex-1 bg-white dark:bg-slate-900 border border-sky-400 rounded-lg px-2.5 py-1 text-xs text-slate-800 dark:text-slate-100 outline-none" />
+                                                            <button type="button" onclick="saveEditForumComment('${post.id}', '${c.id}')" class="px-2 py-1 rounded-lg wd-theme-btn text-white text-[10px] font-semibold cursor-pointer">${saveLbl}</button>
+                                                            <button type="button" onclick="cancelEditForumComment()" class="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 text-[10px] font-semibold cursor-pointer">${t('cancel_btn')}</button>
+                                                        </div>
+                                                    ` : `
+                                                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words whitespace-pre-wrap">${escapeHtml(c.text)}</p>
+                                                    `}
                                                 </div>
-                                                ${isCommentAuthor ? `
-                                                    <button onclick="deleteForumComment('${post.id}', '${c.id}')" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 p-1 transition cursor-pointer shrink-0">
-                                                        <i class="fa-solid fa-xmark text-[10px]"></i>
-                                                    </button>` : ''}
+                                                ${(isCommentAuthor && !isEditingComment) ? `
+                                                    <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition shrink-0">
+                                                        <button onclick="startEditForumComment('${post.id}', '${c.id}')" title="${currentLang === 'pt' ? 'Editar comentário' : 'Edit comment'}" class="text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 p-1 transition cursor-pointer">
+                                                            <i class="fa-solid fa-pen text-[9.5px]"></i>
+                                                        </button>
+                                                        <button onclick="deleteForumComment('${post.id}', '${c.id}')" title="${currentLang === 'pt' ? 'Excluir comentário' : 'Delete comment'}" class="text-slate-400 hover:text-rose-500 p-1 transition cursor-pointer">
+                                                            <i class="fa-solid fa-xmark text-[10px]"></i>
+                                                        </button>
+                                                    </div>` : ''}
                                             </div>
                                         `;
                                     }).join('')}
