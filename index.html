@@ -2073,43 +2073,54 @@
                     </div>
                 </div>
 
+                <!-- Title -->
+                <div>
+                    <label data-i18n="proj_name_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Workspace Name</label>
+                    <input id="projectModalTitle" type="text" data-i18n-placeholder="proj_name_ph" placeholder="e.g. Q1 Marketing Launch or Daily Routine"
+                        class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-display font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500 transition" />
+                </div>
+
+                <!-- Description / Focus -->
+                <div>
+                    <label data-i18n="proj_desc_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Description &amp; Objective</label>
+                    <textarea id="projectModalDesc" rows="2" data-i18n-placeholder="proj_desc_ph" placeholder="Short summary of goals, deliverables or daily habits..."
+                        class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
+                </div>
+
                 <!-- Access Governance (Owner Only / Selected Members / All Team) -->
-                <div id="projectModalGovernanceSection" class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5 transition-all">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            <i class="fa-solid fa-shield-halved wd-theme-text"></i>
-                            <span data-i18n="gov_section_label">Access Governance</span>
-                        </label>
-                        <span id="projectModalOwnerBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/12 text-amber-600 dark:text-amber-400">
-                            <i class="fa-solid fa-crown text-[9px]"></i>
+                <div id="projectModalGovernanceSection" class="space-y-2 rounded-xl transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <label data-i18n="gov_section_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Access Governance</label>
+                        <span id="projectModalOwnerBadge" class="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-400 dark:text-slate-500 truncate max-w-[60%]">
+                            <i class="fa-regular fa-user text-[9px]"></i>
                             <span>Owner</span>
                         </span>
                     </div>
 
                     <input type="hidden" id="projectModalAccessMode" value="all" />
-                    <div id="projectModalAccessModesGrid" class="grid grid-cols-3 gap-1.5 bg-slate-200/60 dark:bg-slate-900/90 p-1 rounded-xl">
+                    <div id="projectModalAccessModesGrid" class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
                         <button type="button" onclick="setProjectModalAccessMode('owner')" data-access-mode="owner"
-                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
-                            <i class="fa-solid fa-lock text-[10px]"></i>
+                            class="proj-access-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-lock text-[10px] text-sky-500"></i>
                             <span data-i18n="gov_mode_owner">Owner Only</span>
                         </button>
                         <button type="button" onclick="setProjectModalAccessMode('custom')" data-access-mode="custom"
-                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
-                            <i class="fa-solid fa-user-shield text-[10px]"></i>
+                            class="proj-access-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-user-shield text-[10px] text-sky-500"></i>
                             <span data-i18n="gov_mode_custom">Selected</span>
                         </button>
                         <button type="button" onclick="setProjectModalAccessMode('all')" data-access-mode="all"
-                            class="proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer text-center">
-                            <i class="fa-solid fa-users text-[10px]"></i>
+                            class="proj-access-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-users text-[10px] text-sky-500"></i>
                             <span data-i18n="gov_mode_all">All Team</span>
                         </button>
                     </div>
 
-                    <p id="projectModalAccessHint" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug"></p>
+                    <p id="projectModalAccessHint" class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed px-0.5"></p>
 
                     <!-- Custom Members Checklist + Extra Email Invite -->
-                    <div id="projectModalMembersPickerWrap" class="hidden space-y-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70">
-                        <div id="projectModalMembersAccessList" class="space-y-1 max-h-40 overflow-y-auto pr-0.5"></div>
+                    <div id="projectModalMembersPickerWrap" class="hidden space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+                        <div id="projectModalMembersAccessList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
                         <div id="projectModalExtraEmailRow" class="flex items-center gap-1.5 pt-1">
                             <input id="projectModalExtraEmailInput" type="email"
                                 onkeydown="if(event.key==='Enter'){event.preventDefault();addProjectModalAllowedEmail();}"
@@ -2123,20 +2134,6 @@
                         </div>
                         <div id="projectModalExtraEmailsChips" class="flex flex-wrap gap-1.5"></div>
                     </div>
-                </div>
-
-                <!-- Title -->
-                <div>
-                    <label data-i18n="proj_name_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Workspace Name</label>
-                    <input id="projectModalTitle" type="text" data-i18n-placeholder="proj_name_ph" placeholder="e.g. Q1 Marketing Launch or Daily Routine"
-                        class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-display font-bold text-slate-900 dark:text-white outline-none focus:border-sky-500 transition" />
-                </div>
-
-                <!-- Description / Focus -->
-                <div>
-                    <label data-i18n="proj_desc_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Description &amp; Objective</label>
-                    <textarea id="projectModalDesc" rows="2" data-i18n-placeholder="proj_desc_ph" placeholder="Short summary of goals, deliverables or daily habits..."
-                        class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
                 </div>
 
                 <!-- Color Selector -->
@@ -3997,15 +3994,16 @@
                 const hasOwner = hasProjectExplicitOwner(p);
                 const canManageGov = canCurrentUserManageProjectGovernance(p);
                 const allowedCount = getProjectAuthorizedMembers(p).length;
-                let accessBadge = '';
+
+                let accessInlineHtml = '';
                 if (accessMode === 'owner') {
-                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/12 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center gap-1"><i class="fa-solid fa-lock text-[8.5px]"></i>${escapeHtml(t('gov_badge_private'))}</span>`;
+                    accessInlineHtml = `<span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold"><i class="fa-solid fa-lock text-[9px]"></i><span>${escapeHtml(t('gov_badge_private'))}</span></span>`;
                 } else if (accessMode === 'custom') {
-                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/12 text-sky-600 dark:text-sky-400 border border-sky-500/25 flex items-center gap-1"><i class="fa-solid fa-user-shield text-[8.5px]"></i>${escapeHtml(t('gov_badge_restricted'))} (${allowedCount})</span>`;
+                    accessInlineHtml = `<span class="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-semibold"><i class="fa-solid fa-user-shield text-[9px]"></i><span>${escapeHtml(t('gov_badge_restricted'))} (${allowedCount})</span></span>`;
                 } else if (!hasOwner) {
-                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center gap-1"><i class="fa-solid fa-unlock text-[8.5px]"></i>${escapeHtml(t('gov_badge_unclaimed'))}</span>`;
+                    accessInlineHtml = `<span class="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500"><i class="fa-solid fa-unlock text-[9px]"></i><span>${escapeHtml(t('gov_badge_unclaimed'))}</span></span>`;
                 } else {
-                    accessBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1"><i class="fa-solid fa-users text-[8.5px]"></i>${escapeHtml(t('gov_badge_team'))}</span>`;
+                    accessInlineHtml = `<span class="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400"><i class="fa-solid fa-users text-[9px]"></i><span>${escapeHtml(t('gov_badge_team'))}</span></span>`;
                 }
 
                 const govActionIcon = accessMode === 'owner'
@@ -4028,26 +4026,22 @@
                         style="--wd-card-accent:${projColor};${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
                         class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group">
                         <div>
-                            <!-- Top Row: Icon + Badges + Governance/Edit/Delete -->
-                            <div class="flex items-start justify-between gap-2 mb-3.5">
-                                <div class="flex items-center gap-2.5">
+                            <!-- Top Row: Clean single-line Icon + Category/Active + Compact Actions -->
+                            <div class="flex items-center justify-between gap-2 mb-3.5">
+                                <div class="flex items-center gap-2.5 min-w-0">
                                     <div style="background-color:${hexToRgba(projColor, 0.14)};color:${projColor}"
                                         class="w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0">
                                         <i class="fa-solid ${iconClass}"></i>
                                     </div>
-                                    <div class="space-y-1">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            ${catBadge}
-                                            ${accessBadge}
-                                            ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold wd-theme-soft">${t('card_active_badge')}</span>` : ''}
-                                        </div>
-                                        ${p.ownerName ? `<p class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1"><i class="fa-solid fa-crown text-[8px] text-amber-500"></i><span>${escapeHtml(p.ownerName)}</span></p>` : ''}
+                                    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                        ${catBadge}
+                                        ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold wd-theme-soft shrink-0">${t('card_active_badge')}</span>` : ''}
                                     </div>
                                 </div>
 
                                 <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
                                     <button onclick="openProjectGovernanceQuick('${p.id}')" title="${escapeHtml(t('gov_section_label'))}"
-                                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid ${govActionIcon} text-[11px]"></i>
                                     </button>
                                     <button onclick="openProjectModal(null, '${p.id}')" title="Edit workspace details"
@@ -4063,11 +4057,15 @@
                                 </div>
                             </div>
 
-                            <!-- Title & Description -->
+                            <!-- Title, Subtle Governance Meta & Description -->
                             <h3 class="font-display font-bold text-base text-slate-900 dark:text-white wd-card-hover-title transition line-clamp-1">
                                 ${escapeHtml(p.planTitle)}
                             </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 min-h-[32px]">
+                            <div class="mt-1 flex items-center gap-1.5 text-[10.5px] text-slate-400 dark:text-slate-500 truncate">
+                                ${accessInlineHtml}
+                                ${p.ownerName ? `<span class="opacity-50">•</span><span class="truncate">${escapeHtml(p.ownerName)}</span>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2 min-h-[32px]">
                                 ${escapeHtml(p.description || t('card_default_desc'))}
                             </p>
 
@@ -4323,9 +4321,9 @@
 
             document.querySelectorAll('.proj-access-btn').forEach(btn => {
                 const isSel = btn.getAttribute('data-access-mode') === normalized;
-                btn.className = `proj-access-btn py-2 px-2 rounded-lg text-[11px] font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition ${
+                btn.className = `proj-access-btn py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
                     projectModalGovernanceReadOnly ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-                } text-center ${
+                } ${
                     isSel
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -4610,11 +4608,11 @@
 
                 if (ownerBadge) {
                     if (!hasOwner) {
-                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(t('gov_owner_claim'))}</span>`;
+                        ownerBadge.innerHTML = `<i class="fa-regular fa-user text-[9px]"></i><span class="truncate">${escapeHtml(t('gov_owner_claim'))}</span>`;
                     } else if (isCurrentUserProjectOwner(proj)) {
-                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(t('gov_owner_you'))}</span>`;
+                        ownerBadge.innerHTML = `<i class="fa-regular fa-user text-[9px]"></i><span class="truncate">${escapeHtml(t('gov_owner_you'))}</span>`;
                     } else {
-                        ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>Owner: ${escapeHtml(proj.ownerName || proj.ownerEmail || 'Owner')}</span>`;
+                        ownerBadge.innerHTML = `<i class="fa-regular fa-user text-[9px]"></i><span class="truncate">Owner: ${escapeHtml(proj.ownerName || proj.ownerEmail || 'Owner')}</span>`;
                     }
                 }
 
@@ -4651,7 +4649,7 @@
                 projectModalAllowedMemberIds = new Set();
                 projectModalAllowedExtraEmails = new Set();
                 if (ownerBadge) {
-                    ownerBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i><span>${escapeHtml(me.displayName)} • ${escapeHtml(t('gov_owner_you'))}</span>`;
+                    ownerBadge.innerHTML = `<i class="fa-regular fa-user text-[9px]"></i><span class="truncate">${escapeHtml(me.displayName)}</span>`;
                 }
                 if (heading) heading.innerHTML = `<i class="fa-solid fa-layer-group wd-theme-text"></i><span>${currentLang === 'pt' ? 'Criar Novo Projeto / Plano' : 'Create New Workspace'}</span>`;
                 document.getElementById('projectModalTitle').value = '';
