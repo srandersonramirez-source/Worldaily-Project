@@ -8072,6 +8072,689 @@
                             };
                         }
                     });
+                });
+            });
+
+            return { x: snappedX, y: snappedY, guideX, guideY };
+        }
+
+        function renderMindMapGuides(guideX, guideY) {
+            const g = document.getElementById('mindMapGuidesGroup');
+            if (!g) return;
+            let html = '';
+            const accent = getComputedStyle(document.documentElement).getPropertyValue('--wd-accent').trim() || '#0EA5E9';
+            if (guideX) {
+                html += `<line x1="${guideX.x}" y1="${guideX.y1}" x2="${guideX.x}" y2="${guideX.y2}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
+            }
+            if (guideY) {
+                html += `<line x1="${guideY.x1}" y1="${guideY.y}" x2="${guideY.x2}" y2="${guideY.y}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
+            }
+            g.innerHTML = html;
+        }
+
+        function startMindMapPortConnect(e, sourceNodeId, side) {
+            if (e.button !== undefined && e.button !== 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            const vp = document.getElementById('mindMapViewport');
+            if (!vp) return;
+            vp.dataset.mmConnecting = '1';
+            const box = getMindMapNodeBox(sourceNodeId);
+            const portCoords = {
+                top:    [box.cx, box.y],
+                right:  [box.right, box.cy],
+                bottom: [box.cx, box.bottom],
+                left:   [box.x, box.cy]
+            };
+            const [sx, sy] = portCoords[side] || [box.right, box.cy];
+            mmConnectDragState = { sourceId: sourceNodeId, sx, sy, hoverTargetId: null };
+            mindMapSelectedNodeId = sourceNodeId;
+            mindMapSelectedIds = new Set([sourceNodeId]);
+            mindMapSelectedBubbleId = null;
+            renderMindMapNodesSelection();
+        }
+
+        function connectMindMapNodes(fromId, toId) {
+            if (!fromId || !toId || fromId === toId) return false;
+            const mm = ensureProjectMindMap();
+            const exists = mm.edges.some(ed =>
+                (ed.from === fromId && ed.to === toId) || (ed.from === toId && ed.to === fromId)
+            );
+            if (!exists) {
+                pushMindMapUndoSnapshot();
+                mm.edges.push({ id: 'e-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), from: fromId, to: toId });
+                saveDataState('');
+                return true;
+            }
+            return false;
+        }
+
+        function bindMindMapCanvasEvents() {
+            if (mindMapListenersBound) return;
+            mindMapListenersBound = true;
+            const vp = document.getElementById('mindMapViewport');
+            const scrollWrap = document.getElementById('mindMapScrollWrapper');
+            if (!vp) return;
+
+            // Trackpad pinch / Ctrl+Wheel / Cmd+Wheel zoom directly over the canvas
+            if (scrollWrap) {
+                scrollWrap.addEventListener('wheel', (e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        const factor = e.deltaY < 0 ? 0.08 : -0.08;
+                        setMindMapZoom(mmZoom + factor, e.clientX, e.clientY);
+                    }
+                }, { passive: false });
+            }
+
+            // Global Mind Map Keyboard Shortcuts: Cmd+Z / Ctrl+Z Undo, Zoom (+/-), and Delete
+            window.addEventListener('keydown', (e) => {
+                if (currentView !== 'mindmap') return;
+                if (typeof wdTourActive !== 'undefined' && wdTourActive) return;
+
+                const activeEl = document.activeElement;
+                const tag = activeEl?.tagName?.toLowerCase();
+                const isExternalInput = (tag === 'input' || tag === 'textarea' || tag === 'select') && activeEl?.id !== 'mindMapFloatingDescInput';
+                const isContentEditable = activeEl?.getAttribute?.('contenteditable') === 'true';
+
+                // Ctrl+Z (Windows/Linux) or Command+Z (Mac) -> Undo Mind Map action
+                if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                    if (isExternalInput) return;
+                    if (isContentEditable) activeEl.blur();
+                    if (activeEl?.id === 'mindMapFloatingDescInput') closeMindMapFloatingDesc(true);
+                    e.preventDefault();
+                    undoMindMapAction();
+                    return;
+                }
+
+                // Ctrl/Cmd + (+ / - / 0) Zoom shortcuts
+                if ((e.metaKey || e.ctrlKey) && !isExternalInput && !isContentEditable) {
+                    if (e.key === '=' || e.key === '+') {
+                        e.preventDefault();
+                        stepMindMapZoom(0.1);
+                        return;
+                    }
+                    if (e.key === '-') {
+                        e.preventDefault();
+                        stepMindMapZoom(-0.1);
+                        return;
+                    }
+                    if (e.key === '0') {
+                        e.preventDefault();
+                        setMindMapZoom(1);
+                        return;
+                    }
+                }
+
+                // Delete / Backspace to remove selected bubble or selected nodes (when not typing text)
+                if ((e.key === 'Delete' || e.key === 'Backspace') && !isExternalInput && !isContentEditable && activeEl?.id !== 'mindMapFloatingDescInput') {
+                    if (mindMapSelectedBubbleId) {
+                        e.preventDefault();
+                        deleteMindMapBubble(mindMapSelectedBubbleId);
+                    } else if (mindMapSelectedIds.size > 0) {
+                        e.preventDefault();
+                        const mm = ensureProjectMindMap();
+                        pushMindMapUndoSnapshot();
+                        const delSet = new Set(mindMapSelectedIds);
+                        mm.nodes = mm.nodes.filter(n => !delSet.has(n.id));
+                        mm.edges = mm.edges.filter(ed => !delSet.has(ed.from) && !delSet.has(ed.to));
+                        mindMapSelectedIds.clear();
+                        mindMapSelectedNodeId = null;
+                        saveDataState('');
+                    }
+                }
+            });
+
+            vp.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                if (e.target.closest('#mindMapFloatingDesc')) return;
+                if (e.target.closest('[data-mm-node]') || e.target.closest('.mm-edge-group') || e.target.closest('[data-mm-bubble]')) return;
+
+                if (mmFloatingDescNodeId) closeMindMapFloatingDesc(true);
+
+                const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
+
+                if (mindMapTool === 'draw') {
+                    mmDrawState = { points: [[x, y]], color: mindMapColor };
+                    const live = document.getElementById('mindMapLiveStroke');
+                    if (live) {
+                        live.setAttribute('stroke', mindMapColor);
+                        live.setAttribute('d', `M ${x} ${y}`);
+                    }
+                    return;
+                }
+
+                // Clear selection or start marquee selection box on empty canvas
+                const isAdditive = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
+                if (!isAdditive) {
+                    mindMapSelectedNodeId = null;
+                    mindMapSelectedIds.clear();
+                    mindMapSelectedBubbleId = null;
+                    mindMapConnectSourceId = null;
+                    renderMindMapNodesSelection();
+                }
+                if (mindMapTool === 'select') {
+                    mmMarqueeState = { startX: x, startY: y, Additive: isAdditive, baseSet: new Set(mindMapSelectedIds) };
+                    const boxEl = document.getElementById('mindMapMarqueeBox');
+                    if (boxEl) {
+                        boxEl.style.left = `${x}px`;
+                        boxEl.style.top = `${y}px`;
+                        boxEl.style.width = '0px';
+                        boxEl.style.height = '0px';
+                        boxEl.classList.remove('hidden');
+                    }
+                }
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                const vpEl = document.getElementById('mindMapViewport');
+                if (!vpEl) return;
+
+                if (mmConnectDragState) {
+                    const { x: mx, y: my } = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const liveEdge = document.getElementById('mindMapLiveEdge');
+                    const hoveredEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mm-node]');
+                    const hoveredId = hoveredEl ? hoveredEl.getAttribute('data-mm-node') : null;
+                    mmConnectDragState.hoverTargetId = (hoveredId && hoveredId !== mmConnectDragState.sourceId) ? hoveredId : null;
+
+                    let tx = mx, ty = my;
+                    if (mmConnectDragState.hoverTargetId) {
+                        const tb = getMindMapNodeBox(mmConnectDragState.hoverTargetId);
+                        tx = tb.cx;
+                        ty = tb.cy;
+                    }
+                    if (liveEdge) {
+                        const { sx, sy } = mmConnectDragState;
+                        const cx = (sx + tx) / 2;
+                        liveEdge.setAttribute('stroke', mindMapColor || '#0284C7');
+                        liveEdge.setAttribute('d', `M ${sx} ${sy} C ${cx} ${sy}, ${cx} ${ty}, ${tx} ${ty}`);
+                    }
+                    return;
+                }
+
+                if (mmNodeResizeState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmNodeResizeState.startPtX;
+                    if (!mmNodeResizeState.moved && Math.abs(dx) < 2) return;
+                    if (!mmNodeResizeState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmNodeResizeState.undoPushed = true;
+                    }
+                    mmNodeResizeState.moved = true;
+                    let nextW = Math.max(160, Math.min(560, Math.round(mmNodeResizeState.origW + dx)));
+
+                    // Magnetic snap to other cards' right edges AND matching widths + dashed vertical guide line
+                    const mm = ensureProjectMindMap();
+                    const activeNode = mmNodeResizeState.node;
+                    const activeBox = getMindMapNodeBox(activeNode.id);
+                    const rawRight = activeNode.x + nextW;
+                    const snapThreshold = 8;
+                    let bestDiff = snapThreshold + 1;
+                    let guideX = null;
+
+                    mm.nodes.forEach(other => {
+                        if (mmNodeResizeState.resizingIds.has(other.id)) return;
+                        const ob = getMindMapNodeBox(other.id);
+                        // 1) Align right edge with another card's right edge
+                        const diffRight = Math.abs(rawRight - ob.right);
+                        if (diffRight <= snapThreshold && diffRight < bestDiff) {
+                            bestDiff = diffRight;
+                            nextW = Math.max(160, Math.min(560, Math.round(ob.right - activeNode.x)));
+                            guideX = {
+                                x: Math.round(ob.right),
+                                y1: Math.min(activeBox.y, ob.y) - 18,
+                                y2: Math.max(activeBox.bottom, ob.bottom) + 18
+                            };
+                        }
+                        // 2) Match exact width of another card (even in a different column)
+                        const diffW = Math.abs(nextW - ob.w);
+                        if (diffW <= snapThreshold && diffW < bestDiff) {
+                            bestDiff = diffW;
+                            nextW = ob.w;
+                            guideX = {
+                                x: Math.round(activeNode.x + nextW),
+                                y1: activeBox.y - 18,
+                                y2: activeBox.bottom + 18
+                            };
+                        }
+                    });
+
+                    mmNodeResizeState.resizingIds.forEach(id => {
+                        const target = mm.nodes.find(n => n.id === id);
+                        if (!target) return;
+                        target.width = nextW;
+                        const el = document.querySelector(`[data-mm-node="${id}"]`);
+                        if (el) {
+                            el.style.width = `${nextW}px`;
+                            el.style.maxWidth = 'none';
+                        }
+                    });
+                    renderMindMapGuides(guideX, null);
+                    renderMindMapSvgOnly();
+                    if (mmFloatingDescNodeId && mmNodeResizeState.resizingIds.has(mmFloatingDescNodeId)) {
+                        positionMindMapFloatingDesc(mmFloatingDescNodeId);
+                    }
+                    return;
+                }
+
+                if (mmBubbleResizeState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmBubbleResizeState.startPtX;
+                    const dy = pt.y - mmBubbleResizeState.startPtY;
+                    if (!mmBubbleResizeState.moved && Math.hypot(dx, dy) < 2) return;
+                    if (!mmBubbleResizeState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmBubbleResizeState.undoPushed = true;
+                    }
+                    mmBubbleResizeState.moved = true;
+                    const bub = mmBubbleResizeState.bubble;
+                    const c = mmBubbleResizeState.corner;
+                    const minW = 140, minH = 90;
+
+                    if (c.includes('e')) {
+                        bub.w = Math.max(minW, Math.round(mmBubbleResizeState.origW + dx));
+                    }
+                    if (c.includes('s')) {
+                        bub.h = Math.max(minH, Math.round(mmBubbleResizeState.origH + dy));
+                    }
+                    if (c.includes('w')) {
+                        const nextW = Math.max(minW, Math.round(mmBubbleResizeState.origW - dx));
+                        bub.x = Math.max(12, Math.round(mmBubbleResizeState.origX + (mmBubbleResizeState.origW - nextW)));
+                        bub.w = nextW;
+                    }
+                    if (c.includes('n')) {
+                        const nextH = Math.max(minH, Math.round(mmBubbleResizeState.origH - dy));
+                        bub.y = Math.max(12, Math.round(mmBubbleResizeState.origY + (mmBubbleResizeState.origH - nextH)));
+                        bub.h = nextH;
+                    }
+
+                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
+                    if (bubEl) {
+                        bubEl.style.left = `${bub.x}px`;
+                        bubEl.style.top = `${bub.y}px`;
+                        bubEl.style.width = `${bub.w}px`;
+                        bubEl.style.height = `${bub.h}px`;
+                    }
+                    return;
+                }
+
+                if (mmBubbleDragState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    let dx = pt.x - mmBubbleDragState.startPtX;
+                    let dy = pt.y - mmBubbleDragState.startPtY;
+                    if (!mmBubbleDragState.moved && Math.hypot(dx, dy) < 3) return;
+                    if (!mmBubbleDragState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmBubbleDragState.undoPushed = true;
+                    }
+                    mmBubbleDragState.moved = true;
+
+                    const bub = mmBubbleDragState.bubble;
+                    dx = Math.max(12 - mmBubbleDragState.origX, dx);
+                    dy = Math.max(12 - mmBubbleDragState.origY, dy);
+                    bub.x = Math.round(mmBubbleDragState.origX + dx);
+                    bub.y = Math.round(mmBubbleDragState.origY + dy);
+
+                    const bubEl = document.querySelector(`[data-mm-bubble="${bub.id}"]`);
+                    if (bubEl) {
+                        bubEl.style.left = `${bub.x}px`;
+                        bubEl.style.top = `${bub.y}px`;
+                    }
+
+                    if (mmBubbleDragState.enclosedBubblesOrig && mmBubbleDragState.enclosedBubblesOrig.size > 0 && !e.altKey) {
+                        const mm = ensureProjectMindMap();
+                        mmBubbleDragState.enclosedBubblesOrig.forEach((orig, bId) => {
+                            const childBub = (mm.bubbles || []).find(x => x.id === bId);
+                            if (!childBub) return;
+                            childBub.x = Math.max(12, Math.round(orig.x + dx));
+                            childBub.y = Math.max(12, Math.round(orig.y + dy));
+                            const el = document.querySelector(`[data-mm-bubble="${bId}"]`);
+                            if (el) {
+                                el.style.left = `${childBub.x}px`;
+                                el.style.top = `${childBub.y}px`;
+                            }
+                        });
+                    }
+
+                    if (mmBubbleDragState.enclosedOrig.size > 0 && !e.altKey) {
+                        const mm = ensureProjectMindMap();
+                        mmBubbleDragState.enclosedOrig.forEach((orig, nId) => {
+                            const node = mm.nodes.find(x => x.id === nId);
+                            if (!node) return;
+                            node.x = Math.max(12, Math.round(orig.x + dx));
+                            node.y = Math.max(12, Math.round(orig.y + dy));
+                            const el = document.querySelector(`[data-mm-node="${nId}"]`);
+                            if (el) {
+                                el.style.left = `${node.x}px`;
+                                el.style.top = `${node.y}px`;
+                            }
+                        });
+                        renderMindMapSvgOnly();
+                    }
+                    return;
+                }
+
+                if (mmDragState) {
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const dx = pt.x - mmDragState.startPointerX;
+                    const dy = pt.y - mmDragState.startPointerY;
+                    if (!mmDragState.moved && Math.hypot(dx, dy) < 3) return;
+                    if (!mmDragState.undoPushed) {
+                        pushMindMapUndoSnapshot();
+                        mmDragState.undoPushed = true;
+                    }
+                    mmDragState.moved = true;
+                    if (mmDragState.handleEl) mmDragState.handleEl.classList.add('dragging');
+
+                    const mm = ensureProjectMindMap();
+                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize(mm);
+                    const primaryOrig = mmDragState.origPositions.get(mmDragState.node.id);
+                    let rawX = Math.max(12, Math.min(canvasW - mmDragState.boxW - 12, Math.round(primaryOrig.x + dx)));
+                    let rawY = Math.max(12, Math.min(canvasH - mmDragState.boxH - 12, Math.round(primaryOrig.y + dy)));
+
+                    if (e.shiftKey) {
+                        rawX = snapMmCoord(rawX, 20);
+                        rawY = snapMmCoord(rawY, 20);
+                    }
+
+                    const snap = computeMagneticSnapAndGuides(mmDragState.node, rawX, rawY, mmDragState.boxW, mmDragState.boxH, mmDragState.movingIds);
+                    let appliedDx = snap.x - primaryOrig.x;
+                    let appliedDy = snap.y - primaryOrig.y;
+
+                    // Keep relative group spacing intact when hitting top/left canvas boundaries
+                    let minOrigX = Infinity, minOrigY = Infinity;
+                    mmDragState.origPositions.forEach(pos => {
+                        if (pos.x < minOrigX) minOrigX = pos.x;
+                        if (pos.y < minOrigY) minOrigY = pos.y;
+                    });
+                    if (Number.isFinite(minOrigX)) appliedDx = Math.max(12 - minOrigX, appliedDx);
+                    if (Number.isFinite(minOrigY)) appliedDy = Math.max(12 - minOrigY, appliedDy);
+
+                    mmDragState.movingIds.forEach(id => {
+                        const n = mm.nodes.find(item => item.id === id);
+                        const orig = mmDragState.origPositions.get(id);
+                        if (!n || !orig) return;
+                        n.x = Math.round(orig.x + appliedDx);
+                        n.y = Math.round(orig.y + appliedDy);
+                        const el = document.querySelector(`[data-mm-node="${id}"]`);
+                        if (el) {
+                            el.style.left = n.x + 'px';
+                            el.style.top = n.y + 'px';
+                        }
+                    });
+                    renderMindMapGuides(snap.guideX, snap.guideY);
+                    renderMindMapSvgOnly();
+                    if (mmFloatingDescNodeId) positionMindMapFloatingDesc(mmFloatingDescNodeId);
+                } else if (mmMarqueeState) {
+                    const { width: canvasW, height: canvasH } = getMindMapCanvasSize();
+                    const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    const curX = Math.max(0, Math.min(canvasW, pt.x));
+                    const curY = Math.max(0, Math.min(canvasH, pt.y));
+                    const x1 = Math.min(mmMarqueeState.startX, curX);
+                    const y1 = Math.min(mmMarqueeState.startY, curY);
+                    const w = Math.abs(curX - mmMarqueeState.startX);
+                    const h = Math.abs(curY - mmMarqueeState.startY);
+                    const boxEl = document.getElementById('mindMapMarqueeBox');
+                    if (boxEl) {
+                        boxEl.style.left = `${x1}px`;
+                        boxEl.style.top = `${y1}px`;
+                        boxEl.style.width = `${w}px`;
+                        boxEl.style.height = `${h}px`;
+                    }
+                    if (w > 4 || h > 4) {
+                        const nextSet = new Set(mmMarqueeState.Additive ? mmMarqueeState.baseSet : []);
+                        const mm = ensureProjectMindMap();
+                        mm.nodes.forEach(n => {
+                            const nb = getMindMapNodeBox(n.id);
+                            const intersects = !(nb.right < x1 || nb.x > x1 + w || nb.bottom < y1 || nb.y > y1 + h);
+                            if (intersects) nextSet.add(n.id);
+                        });
+                        mindMapSelectedIds = nextSet;
+                        mindMapSelectedNodeId = [...nextSet][0] || null;
+                        renderMindMapNodesSelection();
+                    }
+                } else if (mmDrawState) {
+                    const { x, y } = getMindMapCanvasPoint(e.clientX, e.clientY);
+                    mmDrawState.points.push([x, y]);
+                    const live = document.getElementById('mindMapLiveStroke');
+                    if (live) {
+                        const d = mmDrawState.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+                        live.setAttribute('d', d);
+                    }
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (mmConnectDragState) {
+                    const liveEdge = document.getElementById('mindMapLiveEdge');
+                    if (liveEdge) liveEdge.setAttribute('d', '');
+                    const vpEl = document.getElementById('mindMapViewport');
+                    if (vpEl) vpEl.dataset.mmConnecting = mindMapTool === 'connect' ? '1' : '0';
+                    const targetEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-mm-node]');
+                    const targetId = targetEl ? targetEl.getAttribute('data-mm-node') : mmConnectDragState.hoverTargetId;
+                    const srcId = mmConnectDragState.sourceId;
+                    mmConnectDragState = null;
+                    if (targetId && targetId !== srcId) {
+                        connectMindMapNodes(srcId, targetId);
+                    }
+                }
+                if (mmNodeResizeState) {
+                    const wasMoved = mmNodeResizeState.moved;
+                    mmNodeResizeState = null;
+                    renderMindMapGuides(null, null);
+                    if (wasMoved) saveDataState('');
+                }
+                if (mmBubbleResizeState) {
+                    const wasMoved = mmBubbleResizeState.moved;
+                    mmBubbleResizeState = null;
+                    if (wasMoved) saveDataState('');
+                }
+                if (mmBubbleDragState) {
+                    const wasMoved = mmBubbleDragState.moved;
+                    mmBubbleDragState = null;
+                    if (wasMoved) saveDataState('');
+                }
+                if (mmDragState) {
+                    if (mmDragState.handleEl) mmDragState.handleEl.classList.remove('dragging');
+                    renderMindMapGuides(null, null);
+                    const wasMoved = mmDragState.moved;
+                    const toggleOffId = mmDragState.toggleOffOnClickId;
+                    mmDragState = null;
+                    if (wasMoved) {
+                        saveDataState('');
+                    } else if (toggleOffId) {
+                        mindMapSelectedIds.delete(toggleOffId);
+                        mindMapSelectedNodeId = [...mindMapSelectedIds][0] || null;
+                        renderMindMapNodesSelection();
+                    }
+                }
+                if (mmMarqueeState) {
+                    mmMarqueeState = null;
+                    document.getElementById('mindMapMarqueeBox')?.classList.add('hidden');
+                }
+                if (mmDrawState) {
+                    const live = document.getElementById('mindMapLiveStroke');
+                    if (live) live.setAttribute('d', '');
+                    if (mmDrawState.points.length > 1) {
+                        const mm = ensureProjectMindMap();
+                        pushMindMapUndoSnapshot();
+                        const d = mmDrawState.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+                        mm.strokes.push({ id: 's-' + Date.now(), d, color: mmDrawState.color });
+                        mmDrawState = null;
+                        saveDataState('');
+                    } else {
+                        mmDrawState = null;
+                    }
+                }
+            });
+        }
+
+        function handleMindMapEditableFocus(e, nodeId) {
+            if (mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId)) return;
+            mindMapSelectedNodeId = nodeId;
+            mindMapSelectedIds = new Set([nodeId]);
+            mindMapSelectedBubbleId = null;
+            renderMindMapNodesSelection();
+        }
+
+        function handleMindMapNodePointerDown(e, nodeId) {
+            if (e.button !== undefined && e.button !== 0) return;
+            const isPort = e.target.closest('.mm-port');
+            const isNodeResize = e.target.closest('[data-mm-node-resize]');
+            const isDeleteBtn = e.target.closest('[data-mm-delete]');
+            const isDescToggleBtn = e.target.closest('[data-mm-toggle-desc]');
+            const isEditable = e.target.closest('[data-mm-editable]');
+            if (isPort || isNodeResize || isDeleteBtn || isDescToggleBtn) return;
+
+            e.stopPropagation();
+            const mm = ensureProjectMindMap();
+            const node = mm.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+
+            mindMapSelectedBubbleId = null;
+
+            if (mindMapTool === 'connect') {
+                if (!mindMapConnectSourceId) {
+                    mindMapConnectSourceId = nodeId;
+                    mindMapSelectedNodeId = nodeId;
+                    mindMapSelectedIds = new Set([nodeId]);
+                    renderMindMapNodesSelection();
+                } else if (mindMapConnectSourceId !== nodeId) {
+                    const src = mindMapConnectSourceId;
+                    mindMapConnectSourceId = null;
+                    if (!connectMindMapNodes(src, nodeId)) renderMindMapView();
+                } else {
+                    mindMapConnectSourceId = null;
+                    renderMindMapNodesSelection();
+                }
+                return;
+            }
+
+            // Multi-selection management: Command (Mac), Ctrl (Windows/Linux), or Shift + Click
+            const isMultiKey = Boolean(e.metaKey || e.ctrlKey || e.shiftKey);
+            let toggleOffOnClickId = null;
+
+            if (isMultiKey) {
+                e.preventDefault();
+                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
+                    document.activeElement.blur();
+                }
+                if (mindMapSelectedIds.has(nodeId)) {
+                    toggleOffOnClickId = nodeId;
+                } else {
+                    mindMapSelectedIds.add(nodeId);
+                    mindMapSelectedNodeId = nodeId;
+                }
+                renderMindMapNodesSelection();
+            } else {
+                if (!mindMapSelectedIds.has(nodeId)) {
+                    mindMapSelectedIds = new Set([nodeId]);
+                }
+                mindMapSelectedNodeId = nodeId;
+                renderMindMapNodesSelection();
+            }
+
+            // Sync active color indicator to selected node
+            if (node.color) {
+                mindMapColor = node.color;
+                document.querySelectorAll('#mmColorPicker [data-mm-color]').forEach(btn => {
+                    const isSel = btn.getAttribute('data-mm-color') === node.color;
+                    btn.classList.toggle('ring-2', isSel);
+                    btn.classList.toggle('ring-offset-1', isSel);
+                    btn.classList.toggle('ring-sky-500', isSel);
+                });
+            }
+
+            // If user clicked inside an editable field of a single card WITHOUT Cmd/Ctrl/Shift, let them type naturally
+            const isDraggingMultiGroup = mindMapSelectedIds.size > 1 && mindMapSelectedIds.has(nodeId);
+            if (isEditable && !isMultiKey && !isDraggingMultiGroup) return;
+            if (isEditable && isDraggingMultiGroup) {
+                e.preventDefault();
+                if (document.activeElement && document.activeElement.getAttribute?.('contenteditable') === 'true') {
+                    document.activeElement.blur();
+                }
+            }
+
+            if (mindMapTool === 'select') {
+                const pt = getMindMapCanvasPoint(e.clientX, e.clientY);
+                const box = getMindMapNodeBox(nodeId);
+                const movingIds = new Set(mindMapSelectedIds.size > 0 ? mindMapSelectedIds : [nodeId]);
+                const origPositions = new Map();
+                movingIds.forEach(id => {
+                    const item = mm.nodes.find(x => x.id === id);
+                    if (item) origPositions.set(id, { x: item.x, y: item.y });
+                });
+
+                mmDragState = {
+                    node,
+                    handleEl: e.target.closest('.mm-drag-handle'),
+                    startPointerX: pt.x,
+                    startPointerY: pt.y,
+                    boxW: box.w,
+                    boxH: box.h,
+                    movingIds,
+                    origPositions,
+                    toggleOffOnClickId,
+                    moved: false,
+                    undoPushed: false
+                };
+            }
+        }
+
+        function renderMindMapNodesSelection() {
+            document.querySelectorAll('[data-mm-node]').forEach(el => {
+                const id = el.getAttribute('data-mm-node');
+                const isSel = mindMapSelectedIds.has(id) || id === mindMapSelectedNodeId || id === mindMapConnectSourceId;
+                el.classList.toggle('mm-selected', isSel);
+                el.classList.toggle('ring-2', isSel);
+                el.classList.toggle('ring-sky-500', isSel);
+            });
+            document.querySelectorAll('[data-mm-bubble]').forEach(el => {
+                const bid = el.getAttribute('data-mm-bubble');
+                const isSel = bid === mindMapSelectedBubbleId;
+                el.classList.toggle('mm-bubble-selected', isSel);
+                el.classList.toggle('ring-2', isSel);
+                el.classList.toggle('ring-sky-500', isSel);
+            });
+            const badge = document.getElementById('mmSelectionCountBadge');
+            if (badge) {
+                const count = mindMapSelectedIds.size;
+                if (count > 1) {
+                    badge.textContent = currentLang === 'pt'
+                        ? `${count} selecionadas — arraste p/ mover ou clique + Bolha`
+                        : `${count} selected — drag together or click + Bubble`;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+        }
+
+        function computeSmartEdgePath(fromBox, toBox) {
+            const dx = toBox.cx - fromBox.cx;
+            const dy = toBox.cy - fromBox.cy;
+            let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+
+            if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
+                if (dx >= 0) {
+                    x1 = fromBox.right; y1 = fromBox.cy;
+                    x2 = toBox.x;     y2 = toBox.cy;
+                } else {
+                    x1 = fromBox.x;     y1 = fromBox.cy;
+                    x2 = toBox.right; y2 = toBox.cy;
+                }
+                const bend = Math.max(40, Math.abs(x2 - x1) * 0.48);
+                c1x = x1 + (dx >= 0 ? bend : -bend); c1y = y1;
+                c2x = x2 - (dx >= 0 ? bend : -bend); c2y = y2;
+            } else {
+                if (dy >= 0) {
+                    x1 = fromBox.cx; y1 = fromBox.bottom;
+                    x2 = toBox.cx;   y2 = toBox.y;
+                } else {
+                    x1 = fromBox.cx; y1 = fromBox.y;
+                    x2 = toBox.cx;   y2 = toBox.bottom;
+                }
+                const bend = Math.max(36, Math.abs(y2 - y1) * 0.48);
                 c1x = x1; c1y = y1 + (dy >= 0 ? bend : -bend);
                 c2x = x2; c2y = y2 - (dy >= 0 ? bend : -bend);
             }
