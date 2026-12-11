@@ -2042,7 +2042,7 @@
     <!-- PROJECT / PERSONAL PLAN MODAL (Create or Edit Workspace) -->
     <!-- ============================================================================ -->
     <div id="projectModal" onclick="if(event.target === this) closeProjectModal()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="wd-theme-hero pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col">
+        <div class="wd-theme-hero pt-1 rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col">
             <div class="bg-white dark:bg-[#111827] w-full flex-1 flex flex-col overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <h3 id="projectModalHeading" class="font-display font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
@@ -2140,14 +2140,14 @@
                 <div>
                     <label id="projectModalColorLabel" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Workspace Color</label>
                     <input type="hidden" id="projectModalColor" value="#0284C7" />
-                    <div id="projectModalColorsGrid" class="flex flex-wrap items-center gap-2"></div>
+                    <div id="projectModalColorsGrid" class="grid grid-cols-9 gap-2 w-fit"></div>
                 </div>
 
                 <!-- Icon Selector -->
                 <div>
                     <label data-i18n="proj_icon_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Workspace Icon</label>
                     <input type="hidden" id="projectModalIcon" value="fa-layer-group" />
-                    <div id="projectModalIconsGrid" class="grid grid-cols-8 sm:grid-cols-12 gap-1.5"></div>
+                    <div id="projectModalIconsGrid" class="grid grid-cols-8 gap-1.5"></div>
                 </div>
 
                 <!-- Enabled Views / Tabs Selector -->
