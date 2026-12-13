@@ -497,8 +497,12 @@
         }
         .wd-card:hover {
             transform: translateY(-1px);
-            border-color: rgba(14, 165, 233, 0.45);
-            box-shadow: 0 8px 20px -4px rgba(2, 132, 199, 0.10);
+            border-color: var(--wd-card-border, var(--wd-accent-border));
+            box-shadow: 0 8px 20px -4px var(--wd-card-shadow, rgba(15, 23, 42, 0.08));
+        }
+        .wd-card-action-btn:hover {
+            color: var(--wd-card-accent, var(--wd-accent-text));
+            background-color: var(--wd-card-soft, var(--wd-accent-soft));
         }
         .wd-card.dragging {
             opacity: 0.5;
@@ -2658,12 +2662,8 @@
                             class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 resize-none transition"></textarea>
                     </div>
 
-                    <!-- Folder Color Selector -->
-                    <div>
-                        <label data-i18n="folder_color_label" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Folder Color</label>
-                        <input type="hidden" id="folderModalColor" value="#0284C7" />
-                        <div id="folderModalColorsGrid" class="flex flex-wrap items-center gap-2"></div>
-                    </div>
+                    <!-- Folder color automatically follows the linked workspace color -->
+                    <input type="hidden" id="folderModalColor" value="#0284C7" />
                 </div>
 
                 <div class="px-6 py-3.5 bg-slate-50/80 dark:bg-slate-900/70 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-end gap-2">
@@ -4023,7 +4023,7 @@
 
                 return `
                     <div onclick="selectProject('${p.id}', false)"
-                        style="--wd-card-accent:${projColor};${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
+                        style="--wd-card-accent:${projColor};--wd-card-border:${hexToRgba(projColor, 0.45)};--wd-card-soft:${hexToRgba(projColor, 0.12)};--wd-card-shadow:${hexToRgba(projColor, 0.14)};${isCurrent ? `border-color:${projColor};box-shadow:0 0 0 2px ${hexToRgba(projColor, 0.28)}` : ''}"
                         class="wd-card p-5 flex flex-col justify-between cursor-pointer relative group">
                         <div>
                             <!-- Top Row: Clean single-line Icon + Category/Active + Compact Actions -->
@@ -4041,11 +4041,11 @@
 
                                 <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
                                     <button onclick="openProjectGovernanceQuick('${p.id}')" title="${escapeHtml(t('gov_section_label'))}"
-                                        class="w-6 h-6 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                                        class="wd-card-action-btn w-6 h-6 rounded-lg text-slate-400 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid ${govActionIcon} text-[11px]"></i>
                                     </button>
                                     <button onclick="openProjectModal(null, '${p.id}')" title="Edit workspace details"
-                                        class="w-6 h-6 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+                                        class="wd-card-action-btn w-6 h-6 rounded-lg text-slate-400 flex items-center justify-center transition cursor-pointer">
                                         <i class="fa-solid fa-pen text-[11px]"></i>
                                     </button>
                                     ${(allProjects.length > 1 && canManageGov) ? `
@@ -8082,6 +8082,10 @@
                 });
             });
 
+                    });
+                });
+            });
+
             return { x: snappedX, y: snappedY, guideX, guideY };
         }
 
@@ -9143,19 +9147,20 @@
             const { folder, scope, project } = entry;
             const pid = project ? project.id : '';
             const provider = detectCloudProvider(folder.url);
-            const folderColor = folder.color || (project ? getProjectColorHex(project) : '#0284C7');
             const isPinned = Boolean(folder.pinned);
             const projTitle = project ? (project.planTitle || 'Workspace') : t('files_filter_utilities');
             const projIcon = project
                 ? (project.icon || (project.category === 'Personal' ? 'fa-sun' : 'fa-briefcase'))
                 : 'fa-toolbox';
             const projColor = project ? getProjectColorHex(project) : '#0284C7';
+            const folderColor = projColor;
 
             return `
                 <div onclick="openCloudFolderUrl('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}')"
                     role="button" tabindex="0"
                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCloudFolderUrl('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}');}"
-                    class="wd-card group relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-sky-400/70 dark:hover:border-sky-500/60 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden">
+                    style="--wd-card-accent:${projColor};--wd-card-border:${hexToRgba(projColor, 0.45)};--wd-card-soft:${hexToRgba(projColor, 0.12)};--wd-card-shadow:${hexToRgba(projColor, 0.14)};"
+                    class="wd-card group relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111827] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden">
                     <!-- Folder Tab Top Accent -->
                     <div class="h-1.5 w-full" style="background:linear-gradient(90deg, ${folderColor}, ${hexToRgba(folderColor, 0.45)})"></div>
 
@@ -9184,7 +9189,7 @@
 
                             <!-- Folder Name & Description -->
                             <div>
-                                <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400 transition leading-snug line-clamp-2 flex items-center gap-1.5">
+                                <h4 class="font-display font-bold text-sm text-slate-900 dark:text-white wd-card-hover-title transition leading-snug line-clamp-2 flex items-center gap-1.5">
                                     <span>${escapeHtml(folder.name || 'Untitled Folder')}</span>
                                 </h4>
                                 ${folder.description ? `<p class="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(folder.description)}</p>` : ''}
@@ -9207,12 +9212,12 @@
                                 </button>
                                 <button type="button" onclick="copyCloudFolderLink('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}', event)"
                                     title="${escapeHtml(t('files_copy_link'))}"
-                                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-[11px] transition cursor-pointer">
+                                    class="wd-card-action-btn w-7 h-7 rounded-lg text-slate-400 flex items-center justify-center text-[11px] transition cursor-pointer">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
                                 <button type="button" onclick="openFolderModal('${scope}', '${escapeHtml(pid)}', '${escapeHtml(folder.id)}', event)"
                                     title="Edit"
-                                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-[11px] transition cursor-pointer">
+                                    class="wd-card-action-btn w-7 h-7 rounded-lg text-slate-400 flex items-center justify-center text-[11px] transition cursor-pointer">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
                                 <button type="button" onclick="deleteCloudFolder('${escapeHtml(folder.id)}', '${scope}', '${escapeHtml(pid)}', event)"
@@ -9288,12 +9293,12 @@
 
             const createCardHtml = (defaultScope, defaultPid) => `
                 <button type="button" onclick="openFolderModal('${defaultScope}', '${escapeHtml(defaultPid || '')}')"
-                    class="min-h-[148px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500/60 bg-white/40 dark:bg-slate-900/20 p-4 flex flex-col items-center justify-center text-center gap-2 transition cursor-pointer group">
+                    class="wd-create-card min-h-[148px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/20 p-4 flex flex-col items-center justify-center text-center gap-2 transition cursor-pointer group">
                     <div class="w-10 h-10 rounded-2xl wd-theme-soft group-hover:scale-110 flex items-center justify-center text-sm transition">
                         <i class="fa-solid fa-folder-plus"></i>
                     </div>
                     <div>
-                        <p class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">${escapeHtml(t('files_create_card_title'))}</p>
+                        <p class="font-display font-bold text-xs text-slate-800 dark:text-slate-100 wd-card-hover-title transition">${escapeHtml(t('files_create_card_title'))}</p>
                         <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 max-w-[210px]">${escapeHtml(t('files_create_card_sub'))}</p>
                     </div>
                 </button>
@@ -9488,7 +9493,6 @@
             const rawUrl = (document.getElementById('folderModalUrl')?.value || '').trim();
             const safeUrl = normalizeCloudFolderUrl(rawUrl);
             const description = (document.getElementById('folderModalDesc')?.value || '').trim();
-            const color = document.getElementById('folderModalColor')?.value || '#0284C7';
             let scope = document.getElementById('folderModalScope')?.value || 'project';
             const selectedProjectId = document.getElementById('folderModalProjectId')?.value || workspaceStore.activeProjectId;
 
@@ -9507,6 +9511,7 @@
             if (scope === 'project' && !targetProj) {
                 scope = 'utility';
             }
+            const color = targetProj ? getProjectColorHex(targetProj) : '#0284C7';
 
             if (editingFolderRef) {
                 const prev = findCloudFolderEntry(editingFolderRef.id, editingFolderRef.scope, editingFolderRef.projectId);
