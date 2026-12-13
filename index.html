@@ -3704,12 +3704,6 @@
                     const isPersonal = p.category === 'Personal';
                     const ic = p.icon || (isPersonal ? 'fa-sun' : 'fa-briefcase');
                     const pColor = getProjectColorHex(p);
-                    const pMode = p.accessMode || 'all';
-                    const lockIconHtml = pMode === 'owner'
-                        ? `<i class="fa-solid fa-lock text-[9px] text-amber-500 mt-1 shrink-0" title="${escapeHtml(t('gov_badge_private'))}"></i>`
-                        : (pMode === 'custom'
-                            ? `<i class="fa-solid fa-user-shield text-[9px] text-sky-500 mt-1 shrink-0" title="${escapeHtml(t('gov_badge_restricted'))}"></i>`
-                            : '');
                     return `
                         <button type="button" onclick="selectProject('${p.id}', false); toggleSidebarProjectDropdown(false);"
                             class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-start justify-between gap-2 transition cursor-pointer ${isActive ? 'wd-theme-soft font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">
@@ -3717,10 +3711,7 @@
                                 <i class="fa-solid ${ic} text-[11px] mt-0.5 shrink-0" style="color:${pColor}"></i>
                                 <span class="leading-snug break-words">${escapeHtml(p.planTitle)}</span>
                             </span>
-                            <span class="flex items-center gap-1.5 shrink-0">
-                                ${lockIconHtml}
-                                ${isActive ? `<i class="fa-solid fa-check text-[10px] mt-1 shrink-0" style="color:${pColor}"></i>` : ''}
-                            </span>
+                            ${isActive ? `<i class="fa-solid fa-check text-[10px] mt-1 shrink-0" style="color:${pColor}"></i>` : ''}
                         </button>
                     `;
                 }).join('');
@@ -8094,6 +8085,18 @@
                 html += `<line x1="${guideX.x}" y1="${guideX.y1}" x2="${guideX.x}" y2="${guideX.y2}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
             }
             if (guideY) {
+            return { x: snappedX, y: snappedY, guideX, guideY };
+        }
+
+        function renderMindMapGuides(guideX, guideY) {
+            const g = document.getElementById('mindMapGuidesGroup');
+            if (!g) return;
+            let html = '';
+            const accent = getComputedStyle(document.documentElement).getPropertyValue('--wd-accent').trim() || '#0EA5E9';
+            if (guideX) {
+                html += `<line x1="${guideX.x}" y1="${guideX.y1}" x2="${guideX.x}" y2="${guideX.y2}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
+            }
+            if (guideY) {
                 html += `<line x1="${guideY.x1}" y1="${guideY.y}" x2="${guideY.x2}" y2="${guideY.y}" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`;
             }
             g.innerHTML = html;
@@ -9176,7 +9179,7 @@
                                 <div class="flex items-center gap-1.5 min-w-0">
                                     ${isPinned ? `<span class="w-6 h-6 rounded-lg bg-amber-500/12 text-amber-500 flex items-center justify-center text-[10px] shrink-0" title="Pinned"><i class="fa-solid fa-thumbtack"></i></span>` : ''}
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold truncate max-w-[155px]"
-                                        style="background-color:${hexToRgba(provider.color, 0.12)};color:${provider.color}">
+                                        style="background-color:${hexToRgba(projColor, 0.12)};color:${projColor}">
                                         <i class="${provider.icon} text-[11px] shrink-0"></i>
                                         <span class="truncate">${escapeHtml(provider.label)}</span>
                                     </span>
@@ -9400,8 +9403,11 @@
             const preview = document.getElementById('folderModalProviderPreview');
             if (!preview) return;
             const provider = detectCloudProvider(urlVal);
-            preview.style.backgroundColor = hexToRgba(provider.color, 0.13);
-            preview.style.color = provider.color;
+            const selPid = document.getElementById('folderModalProjectId')?.value || workspaceStore.activeProjectId;
+            const selProj = (workspaceStore.projects || []).find(p => p.id === selPid);
+            const badgeColor = selProj ? getProjectColorHex(selProj) : '#0284C7';
+            preview.style.backgroundColor = hexToRgba(badgeColor, 0.13);
+            preview.style.color = badgeColor;
             preview.innerHTML = `<i class="${provider.icon} text-[10px]"></i><span>${escapeHtml(provider.label)}</span>`;
         }
 
