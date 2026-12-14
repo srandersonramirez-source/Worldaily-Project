@@ -504,6 +504,10 @@
             color: var(--wd-card-accent, var(--wd-accent-text));
             background-color: var(--wd-card-soft, var(--wd-accent-soft));
         }
+        .wd-title-input:focus {
+            color: var(--wd-accent-text);
+            caret-color: var(--wd-accent);
+        }
         .wd-card.dragging {
             opacity: 0.5;
             transform: scale(0.98) rotate(1deg);
@@ -1284,7 +1288,6 @@
                             <input id="quickGridTaskInput" type="text" data-i18n-placeholder="quick_add_desktop" placeholder="Quickly add a new task (press Enter)..."
                                 onkeydown="if(event.key==='Enter') handleQuickGridAddTask(this)"
                                 class="flex-1 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 font-medium bg-transparent outline-none" />
-                            <button type="button" onclick="const dInp=document.getElementById('quickGridTaskInput'); if(dInp && dInp.value.trim()) handleQuickGridAddTask(dInp); else openTaskModal();" data-i18n="add_btn" class="text-[11px] font-semibold wd-theme-soft hover:brightness-95 px-2.5 py-1 rounded-lg transition cursor-pointer shrink-0">Add</button>
                             <button type="button" onclick="const dInp=document.getElementById('quickGridTaskInput'); const pre=dInp?dInp.value.trim():''; if(dInp) dInp.value=''; openTaskModal(null, pre ? 'title' : null, pre || null);" class="w-[178px] text-right text-xs wd-theme-text hover:underline font-medium whitespace-nowrap cursor-pointer">
                                 <span data-i18n="open_full_form">Open full form</span> <i class="fa-solid fa-arrow-up-right-from-square ml-1 text-[10px]"></i>
                             </button>
@@ -1343,12 +1346,15 @@
                         <div id="calendarGridContainer" class="flex-1 grid grid-cols-7 auto-rows-fr overflow-y-auto"></div>
                     </div>
                     <aside class="w-full lg:w-80 xl:w-96 max-h-72 lg:max-h-none lg:h-full flex flex-col bg-slate-50/70 dark:bg-[#0B0F19] shrink-0">
-                        <div class="p-3.5 sm:p-4 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111827] flex items-center justify-between">
-                            <div>
-                                <h3 data-i18n="cal_unscheduled" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100">Unscheduled</h3>
-                                <p data-i18n="cal_unscheduled_hint" class="text-[11px] text-slate-400">Tap to set due date or drag to calendar</p>
+                        <div class="p-3.5 sm:p-4 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111827] flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h3 data-i18n="cal_today_agenda" class="font-display font-bold text-xs text-slate-800 dark:text-slate-100">Today's Agenda</h3>
+                                    <span id="scheduleTodayCountBadge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold wd-theme-soft">0</span>
+                                </div>
+                                <p id="scheduleTodayDateLabel" data-i18n="cal_today_agenda_hint" class="text-[11px] text-slate-400 truncate">Events &amp; tasks happening today</p>
                             </div>
-                            <button onclick="openTaskModal()" class="w-7 h-7 rounded-lg wd-theme-soft hover:brightness-95 flex items-center justify-center transition cursor-pointer">
+                            <button onclick="openTaskModal(null, 'dueDate', toDateStrLocal(new Date()))" title="New task for today" class="w-7 h-7 rounded-lg wd-theme-soft hover:brightness-95 flex items-center justify-center transition cursor-pointer shrink-0">
                                 <i class="fa-solid fa-plus text-xs"></i>
                             </button>
                         </div>
@@ -1817,7 +1823,7 @@
                 <div class="space-y-2.5">
                     <input id="modalTaskTitle" type="text" data-i18n-placeholder="modal_task_title_ph" placeholder="Enter task title..."
                         onkeydown="if(event.key==='Enter'){event.preventDefault(); saveTaskFromModal();}"
-                        class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white bg-transparent w-full outline-none placeholder-slate-300 dark:placeholder-slate-600 focus:text-sky-600 dark:focus:text-sky-400 transition" />
+                        class="wd-title-input font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white bg-transparent w-full outline-none placeholder-slate-300 dark:placeholder-slate-600 transition" />
 
                     <!-- Labels Row + Inline Tag Studio -->
                     <div class="space-y-2 pt-0.5">
@@ -1945,14 +1951,20 @@
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
                             <i class="fa-solid fa-table-columns wd-theme-text"></i> <span data-i18n="col_stage">Stage (Bucket)</span>
                         </label>
-                        <select id="modalTaskBucket" class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
+                        <div class="relative">
+                            <select id="modalTaskBucket" class="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl pl-2.5 pr-8 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
+                            <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+                        </div>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                         <label class="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
                             <i class="fa-regular fa-user wd-theme-text"></i> <span data-i18n="col_assigned">Assigned To</span>
                         </label>
-                        <select id="modalTaskAssignee" class="w-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
+                        <div class="relative">
+                            <select id="modalTaskAssignee" class="w-full appearance-none bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 rounded-xl pl-2.5 pr-8 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-sky-500 cursor-pointer"></select>
+                            <i class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none"></i>
+                        </div>
                     </div>
 
                     <div class="p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
@@ -2832,6 +2844,8 @@
                 col_labels: 'Labels',
                 unassigned: 'Unassigned',
                 cal_today: 'Today',
+                cal_today_agenda: "Today's Agenda",
+                cal_today_agenda_hint: 'Events & tasks happening today',
                 cal_drag_hint: 'Drag tasks from the right panel to schedule on a day',
                 cal_unscheduled: 'Unscheduled',
                 cal_unscheduled_hint: 'Tap to set due date or drag to calendar',
@@ -3106,6 +3120,8 @@
                 col_labels: 'Etiquetas',
                 unassigned: 'Sem responsável',
                 cal_today: 'Hoje',
+                cal_today_agenda: 'Agenda de Hoje',
+                cal_today_agenda_hint: 'Compromissos e tarefas de hoje',
                 cal_drag_hint: 'Arraste tarefas do painel direito para agendar em um dia',
                 cal_unscheduled: 'Sem Data',
                 cal_unscheduled_hint: 'Toque para definir prazo ou arraste ao calendário',
@@ -5294,15 +5310,15 @@
                     </div>
                     <button onclick="event.stopPropagation(); openTaskModal('${task.id}')" class="md:opacity-0 md:group-hover:opacity-100 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-1"><i class="fa-solid fa-ellipsis text-xs"></i></button>
                 </div>
-                ${checklistHtml ? `<div class="pl-6 space-y-1 mb-3">${checklistHtml}</div>` : ''}
+                ${checklistHtml ? `<div class="pl-6 space-y-1 mb-2.5">${checklistHtml}</div>` : ''}
+                ${task.goals ? `<div class="mb-2.5 flex items-center min-w-0" onclick="openTaskModal('${task.id}')"><span class="inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md wd-theme-soft text-[10.5px] font-medium truncate" title="${escapeHtml(task.goals)}"><i class="fa-solid fa-bullseye text-[9px] shrink-0"></i><span class="truncate">${escapeHtml(task.goals)}</span></span></div>` : ''}
                 <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-400" onclick="openTaskModal('${task.id}')">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        ${task.checklist?.length ? `<span class="flex items-center gap-1 text-[11px]"><i class="fa-regular fa-square-check wd-theme-text"></i> ${task.checklist.filter(c=>c.done).length}/${task.checklist.length}</span>` : ''}
-                        ${task.dueDate ? `<span class="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300"><i class="fa-regular fa-calendar mr-1 wd-theme-text"></i>${formatShortDate(task.dueDate)}</span>` : ''}
-                        ${task.goals ? `<span class="text-[10px] wd-theme-text font-medium truncate max-w-[90px]">🎯 ${escapeHtml(task.goals)}</span>` : ''}
+                    <div class="flex items-center gap-2 min-w-0 flex-nowrap overflow-hidden">
+                        ${task.checklist?.length ? `<span class="flex items-center gap-1 text-[11px] shrink-0"><i class="fa-regular fa-square-check wd-theme-text"></i> ${task.checklist.filter(c=>c.done).length}/${task.checklist.length}</span>` : ''}
+                        ${task.dueDate ? `<span class="text-[11px] bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-300 shrink-0"><i class="fa-regular fa-calendar mr-1 wd-theme-text"></i>${formatShortDate(task.dueDate)}</span>` : ''}
                     </div>
-                    <div class="flex items-center gap-1 flex-wrap justify-end shrink-0">
-                        ${assignees.map(m => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md" title="${escapeHtml(m.fullName)}"><i class="fa-regular fa-user text-[10px] wd-theme-text"></i>${escapeHtml(m.fullName.split(' ')[0])}</span>`).join('')}
+                    <div class="flex items-center gap-1 justify-end shrink-0">
+                        ${assignees.map(m => `<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md whitespace-nowrap" title="${escapeHtml(m.fullName)}"><i class="fa-regular fa-user text-[10px] wd-theme-text"></i>${escapeHtml(m.fullName.split(' ')[0])}</span>`).join('')}
                     </div>
                 </div>
             `;
@@ -5742,12 +5758,126 @@
                 }).join('');
             }
 
-            const unscheduled = document.getElementById('unscheduledTasksList');
-            unscheduled.innerHTML = '';
-            tasks.filter(t => !t.dueDate).forEach(t => unscheduled.appendChild(createPlannerCardElement(t)));
+            renderScheduleTodaySidebar(tasks, gcalEvents, todayStr, isPt);
 
             if (plannerData.googleCalendarId && isGcalTokenValid() && !gcalEventsCache[range.cacheKey]) {
                 syncGoogleCalendarEvents(false);
+            }
+        }
+
+        function renderScheduleTodaySidebar(tasks, visibleGcalEvents, todayStr, isPt) {
+            const container = document.getElementById('unscheduledTasksList');
+            const countBadge = document.getElementById('scheduleTodayCountBadge');
+            const dateLabelEl = document.getElementById('scheduleTodayDateLabel');
+            if (!container) return;
+
+            const todayDate = new Date();
+            if (dateLabelEl) {
+                try {
+                    const fmt = todayDate.toLocaleDateString(isPt ? 'pt-BR' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+                    dateLabelEl.textContent = fmt.charAt(0).toUpperCase() + fmt.slice(1);
+                } catch (e) {
+                    dateLabelEl.textContent = t('cal_today_agenda_hint');
+                }
+            }
+
+            // Collect Google Calendar events for today (prefer visible range, fallback to any cached range containing today)
+            let todayGcal = (visibleGcalEvents || []).filter(ev => ev.dateStr === todayStr);
+            if (todayGcal.length === 0 && typeof gcalEventsCache !== 'undefined' && plannerData.googleCalendarId) {
+                const seen = new Set();
+                Object.keys(gcalEventsCache).forEach(k => {
+                    if (!k.startsWith(`${plannerData.googleCalendarId}::`)) return;
+                    (gcalEventsCache[k] || []).forEach(ev => {
+                        if (ev.dateStr !== todayStr) return;
+                        const dedupeKey = ev.id || `${ev.title}::${ev.timeLabel || ''}`;
+                        if (!seen.has(dedupeKey)) {
+                            seen.add(dedupeKey);
+                            todayGcal.push(ev);
+                        }
+                    });
+                });
+            }
+
+            const todayAllDay = todayGcal.filter(ev => ev.isAllDay);
+            const todayTimed = todayGcal.filter(ev => !ev.isAllDay).sort((a, b) => (a.startMinutes || 0) - (b.startMinutes || 0));
+
+            // Collect Worldaily tasks happening today (due today, starting today, or spanning today)
+            const todayTasks = (tasks || []).filter(tk => {
+                if (tk.dueDate === todayStr || tk.startDate === todayStr) return true;
+                const endD = tk.finishDate || tk.dueDate || '';
+                if (tk.startDate && endD && tk.startDate <= todayStr && endD >= todayStr) return true;
+                return false;
+            });
+
+            const totalCount = todayAllDay.length + todayTimed.length + todayTasks.length;
+            if (countBadge) countBadge.textContent = String(totalCount);
+
+            if (totalCount === 0) {
+                container.innerHTML = `
+                    <div class="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-[#111827]/60 text-center space-y-1.5">
+                        <i class="fa-regular fa-calendar-check text-xl wd-theme-text opacity-80"></i>
+                        <p class="font-display font-bold text-xs text-slate-700 dark:text-slate-200">${isPt ? 'Nada agendado para hoje' : 'Nothing scheduled for today'}</p>
+                        <p class="text-[11px] text-slate-400 dark:text-slate-500">${isPt ? 'Eventos do Google Agenda e tarefas do Worldaily de hoje aparecerão aqui.' : 'Today\'s Google Calendar events and Worldaily tasks will appear here.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const parts = [];
+
+            if (todayAllDay.length > 0 || todayTimed.length > 0) {
+                const calLabel = isPt ? 'Google Agenda' : 'Google Calendar';
+                const allDayTag = isPt ? 'Dia todo' : 'All day';
+                parts.push(`
+                    <div class="space-y-1.5">
+                        <p class="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-brands fa-google text-[9px] wd-theme-text"></i>
+                            <span>${calLabel}</span>
+                        </p>
+                        ${todayAllDay.map(ev => `
+                            <a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener"
+                                style="${getGcalWorldailyPillStyle(ev.bgColor, true, false, false)}"
+                                class="block px-3 py-2 rounded-xl hover:opacity-95 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ev.title)}</span>
+                                    <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-md bg-white/70 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 shrink-0">${allDayTag}</span>
+                                </div>
+                            </a>
+                        `).join('')}
+                        ${todayTimed.map(ev => `
+                            <a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener"
+                                style="${getGcalWorldailyPillStyle(ev.bgColor)}"
+                                class="block px-3 py-2 rounded-xl hover:opacity-95 transition">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${escapeHtml(ev.bgColor)}"></span>
+                                    <span class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 shrink-0">${escapeHtml(ev.timeRangeLabel || ev.timeLabel || '')}</span>
+                                </div>
+                                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug break-words">${escapeHtml(ev.title)}</p>
+                            </a>
+                        `).join('')}
+                    </div>
+                `);
+            }
+
+            if (todayTasks.length > 0) {
+                const tasksLabel = isPt ? 'Tarefas Worldaily' : 'Worldaily Tasks';
+                parts.push(`
+                    <div class="space-y-1.5">
+                        <p class="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-[9px] wd-theme-text"></i>
+                            <span>${tasksLabel}</span>
+                        </p>
+                        <div id="scheduleTodayTasksSlot" class="space-y-2"></div>
+                    </div>
+                `);
+            }
+
+            container.innerHTML = parts.join('');
+            if (todayTasks.length > 0) {
+                const slot = document.getElementById('scheduleTodayTasksSlot');
+                if (slot) {
+                    todayTasks.forEach(tk => slot.appendChild(createPlannerCardElement(tk)));
+                }
             }
         }
 
