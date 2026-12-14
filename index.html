@@ -5855,6 +5855,8 @@
 
             if (todayAllDay.length > 0) {
                 const allDayLabel = isPt ? 'Dia Todo' : 'All Day';
+                const allTop = isPt ? 'Dia' : 'All';
+                const allSub = isPt ? 'todo' : 'day';
                 parts.push(`
                     <div class="space-y-1.5">
                         <p class="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
@@ -5865,8 +5867,12 @@
                             ${todayAllDay.map(ev => `
                                 <a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener"
                                     class="px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition group">
-                                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(ev.bgColor)}"></span>
-                                    <span class="text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug truncate flex-1">${escapeHtml(ev.title)}</span>
+                                    <div class="w-10 shrink-0 text-right leading-tight">
+                                        <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200">${allTop}</div>
+                                        <div class="text-[9.5px] text-slate-400 dark:text-slate-500 mt-0.5">${allSub}</div>
+                                    </div>
+                                    <span class="w-[2.5px] self-stretch min-h-[26px] rounded-full shrink-0" style="background:${escapeHtml(ev.bgColor)}"></span>
+                                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug truncate flex-1">${escapeHtml(ev.title)}</span>
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 transition shrink-0"></i>
                                 </a>
                             `).join('')}
@@ -5877,6 +5883,7 @@
 
             if (todayTasks.length > 0) {
                 const tasksLabel = isPt ? 'Tarefas' : 'Tasks';
+                const wsColor = getProjectColorHex(plannerData);
                 parts.push(`
                     <div class="space-y-1.5">
                         <p class="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
@@ -5888,18 +5895,17 @@
                                 const isDone = tk.status === 'Completed';
                                 const bucket = (plannerData.buckets || []).find(b => b.id === tk.bucketId);
                                 const stageName = bucket ? bucket.name : tStatus(tk.status);
+                                const dueLabel = tk.dueDate ? formatShortDate(tk.dueDate) : (isPt ? 'Hoje' : 'Today');
                                 return `
                                     <div onclick="openTaskModal('${tk.id}')" role="button" tabindex="0"
-                                        class="px-3.5 py-2.5 flex items-start gap-2.5 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition cursor-pointer group">
-                                        <button type="button" onclick="event.stopPropagation(); toggleTaskComplete('${tk.id}')"
-                                            class="w-4 h-4 mt-0.5 rounded-md border ${isDone ? 'wd-theme-bg border-transparent text-white' : 'border-slate-300 dark:border-slate-600 hover:border-slate-400'} flex items-center justify-center shrink-0 transition cursor-pointer">
-                                            ${isDone ? '<i class="fa-solid fa-check text-[8px]"></i>' : ''}
-                                        </button>
-                                        <div class="min-w-0 flex-1">
-                                            <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug break-words ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${escapeHtml(tk.title)}</p>
-                                            <p class="text-[10.5px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">${escapeHtml(stageName)}${tk.dueDate ? ` · ${formatShortDate(tk.dueDate)}` : ''}</p>
+                                        class="px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition cursor-pointer group">
+                                        <div class="w-10 shrink-0 text-right tabular-nums leading-tight">
+                                            <div class="text-[11px] font-bold text-slate-700 dark:text-slate-200">${escapeHtml(dueLabel)}</div>
+                                            <div class="text-[9.5px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">${escapeHtml(stageName)}</div>
                                         </div>
-                                        <i class="fa-solid fa-chevron-right text-[9px] text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 transition mt-1 shrink-0"></i>
+                                        <span class="w-[2.5px] self-stretch min-h-[26px] rounded-full shrink-0" style="background:${isDone ? '#10B981' : escapeHtml(wsColor)}"></span>
+                                        <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug truncate flex-1 ${isDone ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${escapeHtml(tk.title)}</span>
+                                        <i class="fa-solid fa-chevron-right text-[9px] text-slate-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 transition shrink-0"></i>
                                     </div>
                                 `;
                             }).join('')}
