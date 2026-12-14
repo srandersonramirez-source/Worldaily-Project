@@ -5469,7 +5469,7 @@
             return { byKey, trackByKey, trackCount: tracks.length };
         }
 
-        function renderAllDayRibbonsForDate(dateStr, prevDateStr, nextDateStr, colIdx, maxColIdx, dayAllDayEvents, layout, padPx, isPt) {
+        function renderAllDayRibbonsForDate(dateStr, prevDateStr, nextDateStr, colIdx, maxColIdx, dayAllDayEvents, layout, padPx, isPt, minVisibleDateStr = '') {
             if (!dayAllDayEvents || dayAllDayEvents.length === 0) return '';
             const evByTrack = {};
             let maxTrackToday = -1;
@@ -5494,11 +5494,33 @@
                 const hasNext = Boolean(dateSet && dateSet.has(nextDateStr));
                 const continuesLeft = hasPrev && colIdx > 0;
                 const continuesRight = hasNext && colIdx < maxColIdx;
-                const showLabel = !continuesLeft;
+                // Show label ONLY on the first visible day of the event (never repeat on subsequent week rows)
+                const showLabel = !hasPrev || (Boolean(minVisibleDateStr) && dateStr === minVisibleDateStr);
+
+                // Count how many consecutive columns this ribbon spans in the current row so the label can flow without premature "..."
+                let rowSpanCols = 1;
+                if (showLabel && dateSet && colIdx < maxColIdx) {
+                    const [yy, mm, dd] = dateStr.split('-').map(Number);
+                    for (let step = 1; colIdx + step <= maxColIdx; step++) {
+                        const nextDs = toDateStrLocal(new Date(yy, mm - 1, dd + step));
+                        if (dateSet.has(nextDs)) rowSpanCols++;
+                        else break;
+                    }
+                }
+
+                const spanLabelAcrossRow = showLabel && rowSpanCols > 1;
                 const mlStyle = continuesLeft ? `margin-left:-${padPx}px;` : '';
-                const mrStyle = continuesRight ? `margin-right:-${padPx + 1}px;position:relative;z-index:10;` : '';
+                const zIdx = spanLabelAcrossRow ? 20 : (continuesRight ? 10 : 1);
+                const mrStyle = continuesRight
+                    ? `margin-right:-${padPx + 1}px;position:relative;z-index:${zIdx};`
+                    : (spanLabelAcrossRow ? `position:relative;z-index:${zIdx};` : '');
+                const overflowCls = spanLabelAcrossRow ? 'overflow-visible' : 'truncate';
                 const radiusCls = `${continuesLeft ? 'rounded-l-none pl-2' : 'rounded-l pl-1.5'} ${continuesRight ? 'rounded-r-none pr-2' : 'rounded-r pr-1.5'}`;
-                rows.push(`<a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener" title="${escapeHtml(ev.title)} (${isPt ? 'Dia todo' : 'All day'})" style="${getGcalWorldailyPillStyle(ev.bgColor, true, continuesLeft, continuesRight)}${mlStyle}${mrStyle}" class="flex items-center h-[18px] leading-[18px] text-[10px] font-semibold text-slate-800 dark:text-slate-100 truncate hover:opacity-95 transition shrink-0 ${radiusCls}">${showLabel ? `<span class="truncate">${escapeHtml(ev.title)}</span>` : `<span>&nbsp;</span>`}</a>`);
+                const innerHtml = spanLabelAcrossRow
+                    ? `<span class="absolute left-1.5 top-0 bottom-0 flex items-center pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis" style="max-width:calc(${rowSpanCols * 100}% - 12px);z-index:25;">${escapeHtml(ev.title)}</span><span>&nbsp;</span>`
+                    : (showLabel ? `<span class="truncate">${escapeHtml(ev.title)}</span>` : `<span>&nbsp;</span>`);
+
+                rows.push(`<a href="${escapeHtml(ev.htmlLink || '#')}" target="_blank" rel="noopener" title="${escapeHtml(ev.title)} (${isPt ? 'Dia todo' : 'All day'})" style="${getGcalWorldailyPillStyle(ev.bgColor, true, continuesLeft, continuesRight)}${mlStyle}${mrStyle}" class="flex items-center h-[18px] leading-[18px] text-[10px] font-semibold text-slate-800 dark:text-slate-100 ${overflowCls} hover:opacity-95 transition shrink-0 ${radiusCls}">${innerHtml}</a>`);
             }
             return rows.join('');
         }
@@ -5560,7 +5582,8 @@
                         if (task) { task.dueDate = dateStr; saveDataState(`Scheduled for ${formatShortDate(dateStr)}!`); }
                     };
 
-                    const allDayRibbonsHtml = renderAllDayRibbonsForDate(dateStr, prevDateStr, nextDateStr, colIdx, 6, dayGcalAllDay, allDayLayout, 8, isPt);
+                    const monthFirstDateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-01`;
+                    const allDayRibbonsHtml = renderAllDayRibbonsForDate(dateStr, prevDateStr, nextDateStr, colIdx, 6, dayGcalAllDay, allDayLayout, 8, isPt, monthFirstDateStr);
 
                     cell.innerHTML = `
                         <div class="flex items-center justify-between h-5 mb-1 shrink-0">
@@ -5614,7 +5637,8 @@
                     const nextDs = toDateStrLocal(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
                     const colTasks = tasks.filter(t => t.dueDate === ds);
                     const colAllDay = gcalEvents.filter(ev => ev.isAllDay && ev.dateStr === ds);
-                    const ribbonsHtml = renderAllDayRibbonsForDate(ds, prevDs, nextDs, colIdx, daysCount - 1, colAllDay, weekAllDayLayout, 6, isPt);
+                    const weekFirstDateStr = toDateStrLocal(dayCols[0]);
+                    const ribbonsHtml = renderAllDayRibbonsForDate(ds, prevDs, nextDs, colIdx, daysCount - 1, colAllDay, weekAllDayLayout, 6, isPt, weekFirstDateStr);
                     const emptyHint = (colTasks.length === 0 && !ribbonsHtml)
                         ? `<div class="text-[10px] text-slate-300 dark:text-slate-700 select-none py-0.5">—</div>`
                         : '';
